@@ -11,7 +11,8 @@ Si vous avez des avertissements ou des erreurs liées à automake/autoconf, nett
 
 make distclean
 autoreconf -vif
-autoreconf -vif ./Example_fusion
+autoreconf -vif ./Example_fusion/
+refaire ./configure
 
 Utilisation quotidienne
 
