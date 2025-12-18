@@ -17,7 +17,7 @@ bin_PROGRAMS=
 bin_PROGRAMS+=Options_and_debug_example
 bin_PROGRAMS+=read_elf
 
-nom_SOURCE=elf.h
+nom_SOURCE=elf.h read_elf.h
 
 COMMON=debug.h debug.c util.h util.c
 
