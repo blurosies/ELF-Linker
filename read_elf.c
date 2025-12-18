@@ -523,17 +523,17 @@ void afficher_table_symboles(FILE *f, Elf32_Ehdr *header, Elf32_Sym *symtab, int
 }
 
 int lire_bloc(FILE *f, long offset, void *buf, size_t size) {
-    if (fseek(f, offset, SEEK_SET) != 0) return -1;
-    if (fread(buf, 1, size, f) != size) return -1;
+    if (fseek(f, offset, SEEK_SET) != 0) return 1;
+    if (fread(buf, 1, size, f) != size) return 1;
     return 0;
 }
 
-int lire_reloc(FILE *f, Elf32_Half e_shnum, Elf32_Shdr *sections, RelocSection *out_array){
-    int count = 0;
+int lire_reloc(FILE *f, Elf32_Half e_shnum, Elf32_Shdr *sections, RelocSection *out_array, int *count){
+    *count = 0; // nombre de sections de réimplantation remplies
     for (int i = 0; i < e_shnum; i++) {
         Elf32_Shdr *sec = &sections[i];
         if (reverse_4(sec->sh_type) == SHT_REL || reverse_4(sec->sh_type) == SHT_RELA) {
-            RelocSection *rs = &out_array[count];
+            RelocSection *rs = &out_array[*count];
             rs->hdr     = sec;
             rs->target  = &sections[reverse_4(sec->sh_info)];
             rs->is_rela = (sec->sh_type == SHT_RELA);
@@ -546,8 +546,8 @@ int lire_reloc(FILE *f, Elf32_Half e_shnum, Elf32_Shdr *sections, RelocSection *
             // Charger les entrées
             rs->entries = malloc(sh_size);
             if (!rs->entries) {
-                fprintf(stderr, "Allocation échouée pour la section %d\n", i);
-                continue;
+                fprintf(stderr, "Allocation de RelocSection échouée pour la section %d\n", i);
+                return 1;
             }
             Elf32_Off sh_offset = reverse_4(sec->sh_offset);
 
@@ -574,47 +574,66 @@ int lire_reloc(FILE *f, Elf32_Half e_shnum, Elf32_Shdr *sections, RelocSection *
                     fprintf(stderr, "Lecture échouée pour la section %d\n", i);
                     free(rs->entries);
                     rs->entries = NULL;
-                    continue;
+                    return 1;
                 }
             }
-            count++;
+            (*count)+=1;
         }
     }
-    return count; // nombre de sections de réimplantation remplies
+    return 0; 
 }
 
-void afficher_toutes_relocations(RelocSection* rs, int n_rs, Elf32_Sym *symbols, char *strtab, char *shstrtab, int nb_symbols) {
+void afficher_toutes_relocations(RelocSection* rs, int n_rs, Elf32_Sym *symbols, int nb_symbols, 
+                                char *strtab, char *shstrtab, Elf32_Shdr *sections, Elf32_Ehdr *header) {
     for (int i = 0; i < n_rs; i++) {
         int n = rs[i].count;
-        // printf("Relocation section %s at offset 0x%X contains %d entries:\n", shstrtab + reverse_4(rs[i].hdr->sh_name), reverse_4(rs[i].hdr->sh_offset), n);
-        printf("  Offset     Type           Symbol\n");
 
+        printf("\nRelocation section %s at offset 0x%X contains %d entries:\n",
+             shstrtab + reverse_4(rs[i].hdr->sh_name), reverse_4(rs[i].hdr->sh_offset), n);
+        printf("  Offset     Type           Symbol\n");
         for (int j = 0; j < n; j++) {
             Elf32_Addr offset;
-            Elf32_Word type; //, sym_index;
-            // char *sym_name;
+            Elf32_Word type, sym_index;
+            char *sym_name = "";
 
             if (rs[i].is_rela) {
                 Elf32_Rela *rela = (Elf32_Rela *)rs[i].entries;
-                offset = rela[j].r_offset;
-                type = ELF32_R_TYPE(rela[j].r_info);
-                // sym_index = ELF32_R_SYM(rela[j].r_info);
+                offset    = rela[j].r_offset;
+                type      = ELF32_R_TYPE(rela[j].r_info);
+                sym_index = ELF32_R_SYM(rela[j].r_info);
             } else {
                 Elf32_Rel *rel = (Elf32_Rel *)rs[i].entries;
-                offset = rel[j].r_offset;
-                type = ELF32_R_TYPE(rel[j].r_info);
-                // sym_index = ELF32_R_SYM(rel[j].r_info);
+                offset    = rel[j].r_offset;
+                type      = ELF32_R_TYPE(rel[j].r_info);
+                sym_index = ELF32_R_SYM(rel[j].r_info);
             }
-            // if (sym_index >= nb_symbols) {
-            //     sym_name = "(index hors limites)";
-            // } else {
-            //     sym_name = strtab + symbols[sym_index].st_name;
-            // }
-            // printf("  %08X   %-14u %s\n", offset, type, sym_name);
-            printf("  %08X   %d \n", offset, type);
+            if (sym_index >= (Elf32_Word)nb_symbols) {
+                sym_name = "<index hors limites>";
+            } else {
+                Elf32_Sym *sym = &symbols[sym_index];
+                unsigned char sym_type = ELF32_ST_TYPE(sym->st_info);
+
+                if (sym_type == STT_SECTION) {
+                    uint16_t ndx = reverse_2(sym->st_shndx);
+
+                    if (ndx < header->e_shnum) {
+                        sym_name = shstrtab + reverse_4(sections[ndx].sh_name);
+                    } else {
+                        sym_name = "<index hors limites>";
+                    }
+                } else {
+                    uint32_t name_off = reverse_4(sym->st_name);
+                    if (name_off == 0)
+                        sym_name = "";
+                    else
+                        sym_name = strtab + name_off;
+                }
+            }
+            printf("  %08X   %-14d %s\n", offset, type, sym_name);
         }
     }
 }
+
 
 void manuel_utilisation(){
     printf("\n                               ==MANUEL D'UTILISATION:==\n\n");
@@ -751,8 +770,10 @@ int main(int argc, char *argv[]){
             return 1;
         }
         RelocSection rs[header.e_shnum];
-        int n_section_reloc = lire_reloc(f, header.e_shnum, sections_headers, rs);
-        afficher_toutes_relocations(rs, n_section_reloc, symtab, strtab_data, shstrtab, nb_sym);
+        int n_section_reloc;
+        erreur = lire_reloc(f, header.e_shnum, sections_headers, rs, &n_section_reloc);
+        if(erreur){return erreur;}
+        afficher_toutes_relocations(rs, n_section_reloc, symtab, nb_sym, strtab_data, shstrtab, sections_headers, &header);
     }
     free(shstrtab);
     return 0;
