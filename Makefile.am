@@ -14,15 +14,17 @@ SUBDIRS=
 SUBDIRS+=. Examples_fusion
 
 bin_PROGRAMS=
-bin_PROGRAMS+=Options_and_debug_example
-bin_PROGRAMS+=read_elf
+bin_PROGRAMS+=Options_and_debug_example read_elf fusion_elf
 
-nom_SOURCE=elf.h read_elf.h
-
-COMMON=debug.h debug.c util.h util.c
+COMMON=debug.h debug.c util.h util.c elf.h \
+        read_elf_get.h read_elf_get.c read_elf_print.h read_elf_print.c \
+        fusion_elf_functions.h fusion_elf_functions.c
 
 EXTRA_DIST=filtre.pl .gitignore
+
 Options_and_debug_example_SOURCES=$(COMMON) Options_and_debug_example.c
+read_elf_SOURCES=$(COMMON) read_elf.c elf.h read_elf_get.h read_elf_print.h
+fusion_elf_SOURCES=$(COMMON) fusion_elf.c fusion_elf_functions.h read_elf_get.h elf.h
 
 EXTRA_DIST+=
 
