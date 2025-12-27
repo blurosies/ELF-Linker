@@ -3,13 +3,10 @@
 #include "elf.h"
 #include "read_elf_get.h"
 #include <stdio.h>
-#include <stdlib.h>
 
 // Affiche l'entete prise en paramètre
 void afficher_entete(Elf32_Ehdr *header);
 
-// Recupere nb_sections header  section en commençant a l'indice numero par effet de bord
-int recuperer_section_header(FILE*f,const Elf32_Ehdr *header,Elf32_Shdr **section_header,int numero, int nb_sections);
 
 void affiche_table_section(FILE *f , Elf32_Ehdr *header , Elf32_Shdr *sections, char *noms) ;
 

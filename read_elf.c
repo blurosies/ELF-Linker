@@ -1,10 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 #include "elf.h"
 #include "read_elf_get.h"
 #include "read_elf_print.h"
-#include <unistd.h>
 #include <getopt.h>
 
 void manuel_utilisation(){
@@ -86,7 +84,7 @@ int main(int argc, char *argv[]) {
         if (recuperer_section_header(f, &header, &sections, 0, header.e_shnum) == 0) {
             affiche_table_section(f, &header, sections, shstrtab);
             free(sections);
-        }
+        }   
     }
     
     //----------------------------------------------

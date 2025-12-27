@@ -1,6 +1,8 @@
 #include "fusion_elf_functions.h"
 
-int fusioner_section_headers();
+int fusioner_section(){
+    
+}
 
 int fusioner_symbols();
 

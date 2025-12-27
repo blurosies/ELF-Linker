@@ -1,6 +1,7 @@
 #include "read_elf_print.h"
 #include "util.h"
 #include <string.h>
+#include <stdlib.h>
 
 // Affiche l'entete prise en paramètre
 void afficher_entete(Elf32_Ehdr *header){
@@ -183,33 +184,6 @@ void afficher_entete(Elf32_Ehdr *header){
 
     // Section header string table index
     printf("%-36s %d\n", "  Section header string table index:", header->e_shstrndx);
-}
-
-// Recupere nb_sections header  section en commençant a l'indice numero par effet de bord
-int recuperer_section_header(FILE*f,const Elf32_Ehdr *header,Elf32_Shdr **section_header,int numero, int nb_sections){
-    if(numero>=header->e_shnum){
-        fprintf(stderr,"Le numero de section n'existe pas\n");
-        return 1 ;
-    }
-    //Place le curseur au niveau du header de la section qu'on souhaite lire
-    // avec offset_section+index*size_section puis lecture
-    int error=0;
-    Elf32_Shdr *temp = malloc(sizeof(Elf32_Shdr)*nb_sections) ; 
-    if(temp == NULL){
-        printf("Erreur de l'allocation du header \n") ; 
-        return 1 ; 
-    }
-    
-    fseek(f,header->e_shoff+numero*header->e_shentsize,SEEK_SET); //On met notre curseur au niveau de la premiere section
-    error=fread(temp,sizeof(*temp),nb_sections,f);
-    if(error != nb_sections){
-        fprintf(stderr,"%d",error);
-        fprintf(stderr,"Erreur pendant la lecture du header de la section\n");
-        free(temp) ; 
-        return 1;
-    }
-    *section_header = temp ; 
-    return 0 ; 
 }
 
 void affiche_table_section(FILE *f , Elf32_Ehdr *header , Elf32_Shdr *sections, char *noms) {
