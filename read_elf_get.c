@@ -31,6 +31,33 @@ int lire_entete(FILE *f , Elf32_Ehdr *header){
     
 }
 
+// Recupere nb_sections header  section en commençant a l'indice numero par effet de bord
+int recuperer_section_header(FILE*f,const Elf32_Ehdr *header,Elf32_Shdr **section_header,int numero, int nb_sections){
+    if(numero>=header->e_shnum){
+        fprintf(stderr,"Le numero de section n'existe pas\n");
+        return 1 ;
+    }
+    //Place le curseur au niveau du header de la section qu'on souhaite lire
+    // avec offset_section+index*size_section puis lecture
+    int error=0;
+    Elf32_Shdr *temp = malloc(sizeof(Elf32_Shdr)*nb_sections) ; 
+    if(temp == NULL){
+        printf("Erreur de l'allocation du header \n") ; 
+        return 1 ; 
+    }
+    
+    fseek(f,header->e_shoff+numero*header->e_shentsize,SEEK_SET); //On met notre curseur au niveau de la premiere section
+    error=fread(temp,sizeof(*temp),nb_sections,f);
+    if(error != nb_sections){
+        fprintf(stderr,"%d",error);
+        fprintf(stderr,"Erreur pendant la lecture du header de la section\n");
+        free(temp) ; 
+        return 1;
+    }
+    *section_header = temp ; 
+    return 0 ; 
+}
+
 // Fonction permettant de recuperer le numero d'une section connaissant sont nom
 int trouver_numero_section(FILE*f,char*nom_section,Elf32_Ehdr *header,char* shstrtab){
     int numero_section=0;
@@ -128,7 +155,6 @@ Elf32_Sym* lecture_symboles(FILE *f, Elf32_Ehdr *header, char *shstrtab, int *nb
     return tab_sym;
 }
 
-
 int lire_bloc(FILE *f, long offset, void *buf, size_t size) {
     if (fseek(f, offset, SEEK_SET) != 0) return 1;
     if (fread(buf, 1, size, f) != size) return 1;
@@ -139,15 +165,13 @@ int lire_reloc(FILE *f, Elf32_Half e_shnum, Elf32_Shdr *sections, RelocSection *
     *count = 0; // nombre de sections de réimplantation remplies
     for (int i = 0; i < e_shnum; i++) {
         Elf32_Shdr *sec = &sections[i];
-        if (reverse_4(sec->sh_type) == SHT_REL || reverse_4(sec->sh_type) == SHT_RELA) {
+        if (reverse_4(sec->sh_type) == SHT_REL) {
             RelocSection *rs = &out_array[*count];
-            rs->hdr     = sec;
-            rs->target  = &sections[reverse_4(sec->sh_info)];
-            rs->is_rela = (sec->sh_type == SHT_RELA);
+            rs->shdr_idx = i;
 
             // Nombre d’entrées
             Elf32_Word sh_size = reverse_4(sec->sh_size);
-            int size_of_entry = rs->is_rela ? sizeof(Elf32_Rela) : sizeof(Elf32_Rel);
+            int size_of_entry = sizeof(Elf32_Rel);
             int rs_count = sh_size / size_of_entry;
             rs->count = rs_count;
             // Charger les entrées
@@ -158,31 +182,19 @@ int lire_reloc(FILE *f, Elf32_Half e_shnum, Elf32_Shdr *sections, RelocSection *
             }
             Elf32_Off sh_offset = reverse_4(sec->sh_offset);
 
-            //  lecture des entrees dans le tableau de Elf32_Rela (Elf32_Rel), avec des reverses
-            //  donc toutes les champes de Elf32_Rela (Elf32_Rel) sont en little endian
-            Elf32_Addr addr; Elf32_Word info; Elf32_Sword addend; int e;
+            Elf32_Addr addr; Elf32_Word info; int e;
             for(int j=0; j<rs_count; j++){ // pour chaque entree dans la section courrante
-                e=0;
+                e = 0;
                 e += lire_bloc(f, sh_offset + j*size_of_entry, &addr, 4);
                 e += lire_bloc(f, sh_offset + j*size_of_entry + 4, &info, 4);
-                if(!rs->is_rela){
-                    Elf32_Rel *rel = (Elf32_Rel *)rs->entries;
-                    rel[j].r_offset = reverse_4(addr);
-                    rel[j].r_info   = reverse_4(info);
-                }
-                if(rs->is_rela){ // si le type de section est Rela, alors on doit lire la 3me champe - addend
-                    Elf32_Rela *rela = (Elf32_Rela *)rs->entries;
-                    rela[j].r_offset = reverse_4(addr);
-                    rela[j].r_info   = reverse_4(info);
-                    e += lire_bloc(f, sh_offset + j*size_of_entry + 8, &addend, 4);
-                    rela[j].r_addend   = reverse_4(addend);
-                }
                 if (e != 0) {
                     fprintf(stderr, "Lecture échouée pour la section %d\n", i);
                     free(rs->entries);
                     rs->entries = NULL;
                     return 1;
                 }
+                rs->entries[j].r_offset = reverse_4(addr);
+                rs->entries[j].r_info   = reverse_4(info);
             }
             (*count)+=1;
         }

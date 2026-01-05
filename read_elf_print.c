@@ -1,4 +1,5 @@
 #include "read_elf_print.h"
+#include "read_elf_get.h"
 #include "util.h"
 #include <string.h>
 
@@ -183,33 +184,6 @@ void afficher_entete(Elf32_Ehdr *header){
 
     // Section header string table index
     printf("%-36s %d\n", "  Section header string table index:", header->e_shstrndx);
-}
-
-// Recupere nb_sections header  section en commençant a l'indice numero par effet de bord
-int recuperer_section_header(FILE*f,const Elf32_Ehdr *header,Elf32_Shdr **section_header,int numero, int nb_sections){
-    if(numero>=header->e_shnum){
-        fprintf(stderr,"Le numero de section n'existe pas\n");
-        return 1 ;
-    }
-    //Place le curseur au niveau du header de la section qu'on souhaite lire
-    // avec offset_section+index*size_section puis lecture
-    int error=0;
-    Elf32_Shdr *temp = malloc(sizeof(Elf32_Shdr)*nb_sections) ; 
-    if(temp == NULL){
-        printf("Erreur de l'allocation du header \n") ; 
-        return 1 ; 
-    }
-    
-    fseek(f,header->e_shoff+numero*header->e_shentsize,SEEK_SET); //On met notre curseur au niveau de la premiere section
-    error=fread(temp,sizeof(*temp),nb_sections,f);
-    if(error != nb_sections){
-        fprintf(stderr,"%d",error);
-        fprintf(stderr,"Erreur pendant la lecture du header de la section\n");
-        free(temp) ; 
-        return 1;
-    }
-    *section_header = temp ; 
-    return 0 ; 
 }
 
 void affiche_table_section(FILE *f , Elf32_Ehdr *header , Elf32_Shdr *sections, char *noms) {
@@ -397,25 +371,16 @@ void afficher_toutes_relocations(RelocSection* rs, int n_rs, Elf32_Sym *symbols,
     for (int i = 0; i < n_rs; i++) {
         int n = rs[i].count;
 
-        printf("\nRelocation section %s at offset 0x%X contains %d entries:\n",
-             shstrtab + reverse_4(rs[i].hdr->sh_name), reverse_4(rs[i].hdr->sh_offset), n);
+        printf("\nRelocation section '%s' at offset 0x%X contains %d entries:\n",
+             shstrtab + reverse_4(sections[rs[i].shdr_idx].sh_name), reverse_4(sections[rs[i].shdr_idx].sh_offset), n);
         printf("  Offset     Type           Symbol\n");
         for (int j = 0; j < n; j++) {
             Elf32_Addr offset;
             Elf32_Word type, sym_index;
             char *sym_name = "";
-
-            if (rs[i].is_rela) {
-                Elf32_Rela *rela = (Elf32_Rela *)rs[i].entries;
-                offset    = rela[j].r_offset;
-                type      = ELF32_R_TYPE(rela[j].r_info);
-                sym_index = ELF32_R_SYM(rela[j].r_info);
-            } else {
-                Elf32_Rel *rel = (Elf32_Rel *)rs[i].entries;
-                offset    = rel[j].r_offset;
-                type      = ELF32_R_TYPE(rel[j].r_info);
-                sym_index = ELF32_R_SYM(rel[j].r_info);
-            }
+            offset    = rs[i].entries[j].r_offset;
+            type      = ELF32_R_TYPE(rs[i].entries[j].r_info);
+            sym_index = ELF32_R_SYM(rs[i].entries[j].r_info);
             if (sym_index >= (Elf32_Word)nb_symbols) {
                 sym_name = "<index hors limites>";
             } else {

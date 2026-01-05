@@ -43,19 +43,20 @@ int main(int argc, char * argv[]){
     // Etape 7 : Fusion, renumérotation et correction des symboles 
     //-------------------------------------------------------------
 
-    Elf32_Sym * symbols_fusion = NULL;
+    SymbolMap symbols_fusion = NULL;
 
     //-------------------------------------------------------------
     // Etape 8 : Fusion et correction des tables de réimplantations
     //-------------------------------------------------------------
     RelocSection reloc_f1[header_f1.e_shnum], reloc_f2[header_f2.e_shnum];
-    int nb_reloc_f1, nb_reloc_f2;
+    int nb_reloc_f1, nb_reloc_f2, nb_reloc_fusion;
     erreur = lire_reloc(f1, header_f1.e_shnum, section_headers_f1, reloc_f1, &nb_reloc_f1);
     erreur = lire_reloc(f2, header_f2.e_shnum, section_headers_f2, reloc_f2, &nb_reloc_f2);
-    RelocSection reloc_fusion[nb_reloc_f1+nb_reloc_f2];
-    erreur = fusioner_reloc(reloc_f1,reloc_f2, section_headers_fusion, symbols_fusion, reloc_fusion);
-    if (erreur==1)
-    {
+    RelocSection reloc_fusion[nb_reloc_f1+nb_reloc_f2]; // très probable que le nmbr de section apres fusion est < (nb_reloc_f1+nb_reloc_f2)
+    erreur = fusioner_reloc(reloc_fusion, nb_reloc_fusion, reloc_f1, nb_reloc_f1, reloc_f2, nb_reloc_f2,
+                    r1_secMap, r2_secMap, symMap, 
+                    f, r1_symtab, r2_symtab, section_content, section_hdr);
+    if (erreur==1){
         return erreur;
     }
     //-------------------------------------------------------------
