@@ -3,7 +3,21 @@
 #include "elf.h"
 #include "read_elf_get.h"
 
-int fusioner_section_headers();
+//Structure contenant le nouvelle indice et l'offset en plus pour acceder a la partie du fichier2
+typedef struct
+{
+    int new_indice;
+    int offset_supp;
+}Remapping;
+
+void print_remapping_table(Remapping *map, int size) ;
+char* fusion_string_table(char*shstrtab_s1,char *shstrtab_s2,int size_s1,int size_s2);
+
+int est_section_debug(char *nom_section);
+
+int section_utile(Elf32_Shdr *sections,Elf32_Ehdr *header,char *shstrtab,Elf32_Shdr *section_clean);
+
+int fusioner_section(Elf32_Ehdr *header_fusion,Elf32_Shdr *sections1,int taille_s1,Elf32_Shdr *sections2,int taille_s2,Elf32_Shdr * section_headers_fusion,int taille_string_table_s1,char* shstrtab_fusion,Remapping *Map_f2);
 
 int fusioner_symbols();
 
