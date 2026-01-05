@@ -186,7 +186,8 @@ void afficher_entete(Elf32_Ehdr *header){
     printf("%-36s %d\n", "  Section header string table index:", header->e_shstrndx);
 }
 
-void affiche_table_section(FILE *f , Elf32_Ehdr *header , Elf32_Shdr *sections, char *noms) {
+
+void affiche_table_section(Elf32_Ehdr *header , Elf32_Shdr *sections, char *noms) {
     
     // Convertir les endianness si nécessaire pour les valeurs critiques
     int shnum = (header->e_shnum);

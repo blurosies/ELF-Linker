@@ -3,18 +3,26 @@
 #include "elf.h"
 #include "read_elf_get.h"
 
-// Étape 6 : Table de correspondance des sections (pour chaque fichier d'entrée)
-typedef struct {
-    Elf32_Addr new_offset; // Offset supplementaire après la concaténation de la section du f2
-    Elf32_Word new_index;          // Nouvel index (numéro) de la section dans le fichier résultat
-} SectionMap;
+//Structure contenant le nouvelle indice et l'offset en plus pour acceder a la partie du fichier2
+typedef struct
+{
+    int new_indice;
+    int offset_supp;
+}Remapping;
 
 // Étape 7 : Table de renumérotation des symboles (pour chaque fichier d'entrée)
 // L'index du tableau correspond à l'ancien index du symbole dans le fichier initial
 // La valeur correspond au nouvel index du symbole dans la table globale fusionnée
 typedef int* SymbolMap;
 
-int fusioner_section_headers();
+void print_remapping_table(Remapping *map, int size) ;
+char* fusion_string_table(char*shstrtab_s1,char *shstrtab_s2,int size_s1,int size_s2);
+
+int est_section_debug(char *nom_section);
+
+int section_utile(Elf32_Shdr *sections,Elf32_Ehdr *header,char *shstrtab,Elf32_Shdr *section_clean);
+
+int fusioner_section(Elf32_Ehdr *header_fusion,Elf32_Shdr *sections1,int taille_s1,Elf32_Shdr *sections2,int taille_s2,Elf32_Shdr * section_headers_fusion,int taille_string_table_s1,char* shstrtab_fusion,Remapping *Map_f2);
 
 int fusioner_symbols();
 

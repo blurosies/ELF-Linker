@@ -1,14 +1,18 @@
 #include <stdio.h>
 #include "read_elf_get.h"
 #include "fusion_elf_functions.h"
+#include <stdlib.h>
+#include "util.h"
+#include "read_elf_print.h"
+
 
 void manuel_utilisation_fusion(){}
 
 int main(int argc, char * argv[]){
     // gestion d'erreur
-    if (argc!= 3 && argc != 4)
+    if (argc!= 3)
     {
-        void manuel_utilisation_fusion();
+        manuel_utilisation_fusion();
         return 0;
     }
 
@@ -29,16 +33,49 @@ int main(int argc, char * argv[]){
     Elf32_Ehdr header_f1, header_f2;
     erreur = lire_entete(f1, &header_f1);
     erreur = lire_entete(f2, &header_f2);
-    //--------------------- ---------------------------
+    if(erreur) return 1 ;
+    //Le header résultat de la fusion
+    Elf32_Ehdr *header_fusion = malloc(sizeof(Elf32_Ehdr));
+
+    //--------------------- ----------------------- ----
     // Etape 6 : Fusion et renumérotation des sections
-    //------------------------------------------------
-    Elf32_Shdr * section_headers_f1 = NULL;
-    Elf32_Shdr * section_headers_f2 = NULL;
-    Elf32_Shdr * section_headers_fusion = NULL;
+    //-------------------------------------------------
+    Elf32_Shdr * section_header_f1 = NULL;
+    Elf32_Shdr * section_header_f2 = NULL;
+    if (recuperer_section_header(f1,&header_f1,&section_header_f1,0,header_f1.e_shnum)!=0) return 1;
+    if (recuperer_section_header(f2,&header_f2,&section_header_f2,0,header_f2.e_shnum)!=0) return 1;
+    char *shstrtab_s1 = NULL;
+    if (lire_contenu_section_numero(f1, &shstrtab_s1, &header_f1, header_f1.e_shstrndx) != 0) {
+        fclose(f1);
+        return 1;
+    }
+    char *shstrtab_s2 = NULL;
+    if (lire_contenu_section_numero(f2, &shstrtab_s2, &header_f2, header_f2.e_shstrndx) != 0) {
+        fclose(f1);
+        return 1;
+    }
+    //Fusionne la string table
+    int taille_string_table_s1=reverse_4(section_header_f1[header_f1.e_shstrndx].sh_size);
+    char*shstrtab_fusion=fusion_string_table(shstrtab_s1,shstrtab_s2,taille_string_table_s1,reverse_4(section_header_f2[header_f2.e_shstrndx].sh_size));
+    Elf32_Shdr * section_header_clean_f1 = malloc(sizeof(Elf32_Shdr)*header_f1.e_shnum);
+    if(section_header_clean_f1==NULL) return 1;
+    Elf32_Shdr * section_header_clean_f2 = malloc(sizeof(Elf32_Shdr)*header_f2.e_shnum);
+    if(section_header_clean_f2==NULL) return 1;
+    int taille_s1=section_utile(section_header_f1,&header_f1,shstrtab_s1,section_header_clean_f1);
+    if(taille_s1==-1) return 1;
+    int taille_s2=section_utile(section_header_f2,&header_f2,shstrtab_s2,section_header_clean_f2);
+    if(taille_s2==-1) return 1;
+    Elf32_Shdr * section_headers_fusion = malloc(sizeof(Elf32_Shdr)*(header_f1.e_shnum+header_f2.e_shnum));
     // a cette etape le tableau section_headers_fusion ne pas complet : 
     // par exemple il manque les adresses reelles sur sh_offset. 
     // Ce tableau sera completé à l'étape 9
-
+    Remapping *MapF2 = calloc(header_f2.e_shnum,sizeof(Remapping)*header_f2.e_shnum);
+    for(int i =1;i<header_f2.e_shnum;i++){ MapF2[i].new_indice=-1;}
+    fusioner_section(header_fusion,section_header_clean_f1,taille_s1,section_header_clean_f2,taille_s2,
+                     section_headers_fusion,taille_string_table_s1,shstrtab_fusion,MapF2);
+    //pour debug
+    print_remapping_table(MapF2,header_f2.e_shnum);
+    affiche_table_section(header_fusion,section_headers_fusion,shstrtab_fusion);
     //-------------------------------------------------------------
     // Etape 7 : Fusion, renumérotation et correction des symboles 
     //-------------------------------------------------------------
@@ -62,5 +99,5 @@ int main(int argc, char * argv[]){
     //-------------------------------------------------------------
     // Etape 9 : Production d’un fichier résultat au format ELF
     //-------------------------------------------------------------
-
+    return 0;
 }

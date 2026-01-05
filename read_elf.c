@@ -84,7 +84,7 @@ int main(int argc, char *argv[]) {
     if (do_sections) {
         Elf32_Shdr *sections; 
         if (recuperer_section_header(f, &header, &sections, 0, header.e_shnum) == 0) {
-            affiche_table_section(f, &header, sections, shstrtab);
+            affiche_table_section(&header, sections, shstrtab);
             free(sections);
         }
     }
