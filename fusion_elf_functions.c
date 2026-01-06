@@ -1,5 +1,6 @@
 #include "fusion_elf_functions.h"
 #include "read_elf_get.h"
+#include "read_elf_print.h"
 #include "string.h"
 #include "util.h"
 #include <stdlib.h>
@@ -75,6 +76,10 @@ int fusioner_section(Elf32_Ehdr *header_fusion,Elf32_Shdr *sections1,int taille_
                 section_headers_fusion[nb_sections_header]=sections1[i];
                 section_headers_fusion[nb_sections_header].sh_offset=reverse_4(offset);
                 offset+=reverse_4(sections1[i].sh_size);
+
+                Map_f1[i].new_indice = nb_sections_header;
+                Map_f1[i].offset_supp = 0;
+
 
                 Map_f1[i].new_indice = nb_sections_header;
                 Map_f1[i].offset_supp = 0;
