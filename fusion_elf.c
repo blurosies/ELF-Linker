@@ -37,7 +37,7 @@ int main(int argc, char * argv[]){
     //Le header résultat de la fusion
     Elf32_Ehdr *header_fusion = malloc(sizeof(Elf32_Ehdr));
 
-    //--------------------- ----------------------- ----
+    //--------------------------------------------- ----
     // Etape 6 : Fusion et renumérotation des sections
     //-------------------------------------------------
     Elf32_Shdr * section_header_f1 = NULL;
@@ -66,36 +66,44 @@ int main(int argc, char * argv[]){
     int taille_s2=section_utile(section_header_f2,&header_f2,shstrtab_s2,section_header_clean_f2);
     if(taille_s2==-1) return 1;
     Elf32_Shdr * section_headers_fusion = malloc(sizeof(Elf32_Shdr)*(header_f1.e_shnum+header_f2.e_shnum));
-    // a cette etape le tableau section_headers_fusion ne pas complet : 
-    // par exemple il manque les adresses reelles sur sh_offset. 
-    // Ce tableau sera completé à l'étape 9
-    Remapping *MapF2 = calloc(header_f2.e_shnum,sizeof(Remapping)*header_f2.e_shnum);
-    for(int i =1;i<header_f2.e_shnum;i++){ MapF2[i].new_indice=-1;}
+
+    SectionMap *secMapF1 = malloc(sizeof(SectionMap)*header_f1.e_shnum);
+    for(int i=0;i<header_f1.e_shnum;i++){ secMapF1[i].new_indice=-1; secMapF1[i].new_indice=-1;}
+    SectionMap *secMapF2 = malloc(sizeof(SectionMap)*header_f2.e_shnum);
+    for(int i=0;i<header_f2.e_shnum;i++){ secMapF2[i].new_indice=-1; secMapF2[i].offset_supp=-1;}
+    char ** sections_content = malloc(sizeof(char *)*(header_f1.e_shnum+header_f2.e_shnum));
     fusioner_section(header_fusion,section_header_clean_f1,taille_s1,section_header_clean_f2,taille_s2,
-                     section_headers_fusion,taille_string_table_s1,shstrtab_fusion,MapF2);
+                     section_headers_fusion,taille_string_table_s1,shstrtab_fusion, secMapF1, secMapF2, &sections_content, f1, f2);
     //pour debug
-    print_remapping_table(MapF2,header_f2.e_shnum);
+    print_remapping_table(secMapF2,header_f2.e_shnum);
     affiche_table_section(header_fusion,section_headers_fusion,shstrtab_fusion);
+
     //-------------------------------------------------------------
     // Etape 7 : Fusion, renumérotation et correction des symboles 
     //-------------------------------------------------------------
 
     SymbolMap symbols_fusion = NULL;
+    Elf32_Sym * r1_symtab = NULL;
+    Elf32_Sym * r2_symtab = NULL;
 
     //-------------------------------------------------------------
     // Etape 8 : Fusion et correction des tables de réimplantations
     //-------------------------------------------------------------
     RelocSection reloc_f1[header_f1.e_shnum], reloc_f2[header_f2.e_shnum];
     int nb_reloc_f1, nb_reloc_f2, nb_reloc_fusion;
-    erreur = lire_reloc(f1, header_f1.e_shnum, section_headers_f1, reloc_f1, &nb_reloc_f1);
-    erreur = lire_reloc(f2, header_f2.e_shnum, section_headers_f2, reloc_f2, &nb_reloc_f2);
-    RelocSection reloc_fusion[nb_reloc_f1+nb_reloc_f2]; // très probable que le nmbr de section apres fusion est < (nb_reloc_f1+nb_reloc_f2)
-    erreur = fusioner_reloc(reloc_fusion, nb_reloc_fusion, reloc_f1, nb_reloc_f1, reloc_f2, nb_reloc_f2,
-                    r1_secMap, r2_secMap, symMap, 
-                    f, r1_symtab, r2_symtab, section_content, section_hdr);
+    nb_reloc_fusion = nb_reloc_f1+nb_reloc_f2;
+    erreur = lire_reloc(f1, header_f1.e_shnum, section_header_f1, reloc_f1, &nb_reloc_f1);
+    erreur = lire_reloc(f2, header_f2.e_shnum, section_header_f2, reloc_f2, &nb_reloc_f2);
+    RelocSection reloc_fusion[nb_reloc_fusion]; // très probable que le nmbr de section apres fusion est < (nb_reloc_f1+nb_reloc_f2)
+    
+    erreur = fusioner_reloc(reloc_fusion, &nb_reloc_fusion, reloc_f1, nb_reloc_f1, reloc_f2, nb_reloc_f2,
+                    secMapF1, secMapF2, symbols_fusion, 
+                    r1_symtab, r2_symtab, sections_content, section_header_f1, section_header_f2);
     if (erreur==1){
         return erreur;
     }
+    // afficher_toutes_relocations(reloc_fusion, nb_reloc_fusion, symbols_fusion, nb_symb, strtab, shstrtab_fusion, section_headers_fusion, header_fusion)
+    
     //-------------------------------------------------------------
     // Etape 9 : Production d’un fichier résultat au format ELF
     //-------------------------------------------------------------

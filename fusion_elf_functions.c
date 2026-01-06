@@ -4,7 +4,7 @@
 #include "util.h"
 #include <stdlib.h>
 
-void print_remapping_table(Remapping *map, int size) {
+void print_remapping_table(SectionMap *map, int size) {
     printf("\n=== TABLE DE REMAPPING (Fusion) ===\n");
     printf("+-------+------------+--------------+\n");
     printf("| Old # | New Index  | Offset Supp  |\n");
@@ -49,8 +49,11 @@ int section_utile(Elf32_Shdr *sections,Elf32_Ehdr *header,char *shstrtab,Elf32_S
     return taille ;
 }
 
+
 // On suppose que les sections ne contiennent ici que les sections utiles
-int fusioner_section(Elf32_Ehdr *header_fusion,Elf32_Shdr *sections1,int taille_s1,Elf32_Shdr *sections2,int taille_s2,Elf32_Shdr * section_headers_fusion,int taille_string_table_s1,char* shstrtab_fusion,Remapping *Map_f2){
+int fusioner_section(Elf32_Ehdr *header_fusion,Elf32_Shdr *sections1,int taille_s1,Elf32_Shdr *sections2,int taille_s2,Elf32_Shdr * section_headers_fusion,
+                        int taille_string_table_s1,char* shstrtab_fusion, SectionMap *Map_f1, SectionMap *Map_f2,
+                    char *** sections_content, FILE * f1, FILE * f2){
     int offset=sizeof(Elf32_Ehdr);
     // gestion d'erreur
     section_headers_fusion[0]=sections1[0];
@@ -62,18 +65,20 @@ int fusioner_section(Elf32_Ehdr *header_fusion,Elf32_Shdr *sections1,int taille_
         // printf("type: %d \n",reverse_4(sections1[i].sh_type));
         // triage des sections on garde que les PROGBITS
         uint32_t indice= reverse_4(sections1[i].sh_name);
-        if (reverse_4(sections1[i].sh_type)==SHT_PROGBITS)
-        {
+        if (reverse_4(sections1[i].sh_type)==SHT_PROGBITS){
             if(strstr(shstrtab_fusion+indice,"comment")!=NULL){
                 section_headers_fusion[nb_sections_header]=sections1[i];
                 section_headers_fusion[nb_sections_header].sh_offset=reverse_4(offset);
                 offset+=reverse_4(sections1[i].sh_size);
                 nb_sections_header++;
-            }
-            else {
+            } else {
                 section_headers_fusion[nb_sections_header]=sections1[i];
                 section_headers_fusion[nb_sections_header].sh_offset=reverse_4(offset);
                 offset+=reverse_4(sections1[i].sh_size);
+
+                Map_f1[i].new_indice = nb_sections_header;
+                Map_f1[i].offset_supp = 0;
+
                 // on cherche une section de nom identique dans le fichier 2
                 j=0;
                 indice2= reverse_4(sections2[j].sh_name);
@@ -87,13 +92,19 @@ int fusioner_section(Elf32_Ehdr *header_fusion,Elf32_Shdr *sections1,int taille_
                 if(j!=taille_s2){
                     // printf("taille : %d\n",reverse_4(sections2[j].sh_size));
                     Map_f2[j].new_indice=nb_sections_header;
-                    Map_f2[j].offset_supp=offset+=reverse_4(sections1[i].sh_size);
+                    Map_f2[j].offset_supp = reverse_4(sections1[i].sh_size);
                     section_headers_fusion[nb_sections_header].sh_size+=sections2[j].sh_size;
                     offset+=reverse_4(sections2[j].sh_size);
+
+                    sections_content[nb_sections_header] = malloc(sections1[i].sh_size + sections2[j].sh_size);
+                    if(lire_contenu_section_header(f1, sections_content[nb_sections_header],&sections1[i])) return 1;
+                    if(lire_contenu_section_header(f2,sections_content[nb_sections_header] + sections1[i].sh_size,&sections2[j])) return 1;
+                }else{
+                    if(lire_contenu_section_header(f1,sections_content[nb_sections_header],&sections1[i])) return 1;
                 }
                 nb_sections_header++;
             }
-        }  
+        }
     }
     int nb_section_apres_s1 = nb_sections_header;
     for(int i=0;i<taille_s2;i++){
@@ -122,7 +133,9 @@ int fusioner_section(Elf32_Ehdr *header_fusion,Elf32_Shdr *sections1,int taille_
                 section_headers_fusion[nb_sections_header].sh_offset=reverse_4(offset);
                 section_headers_fusion[nb_sections_header].sh_name=reverse_4(taille_string_table_s1)+sections2[i].sh_name;
                 (Map_f2+i)->new_indice=nb_sections_header;
+                (Map_f2+i)->offset_supp=0;
                 offset+=reverse_4(sections2[i].sh_size);
+                if(lire_contenu_section_header(f2,sections_content[nb_sections_header],&sections2[i])) return 1;
                 nb_sections_header++;
             }
         }
@@ -136,7 +149,7 @@ int fusioner_symbols(){
 }
 
 int reloc_update_and_write(RelocSection * dest, RelocSection * src, int idx_start,
-                          SectionMap * secMap, SymbolMap symMap, Elf32_Sym * old_symtab, char * section_contenu) {
+                          SectionMap * secMap, SymbolMap symMap, Elf32_Sym * old_symtab, char ** section_contenu) {
     // si secMap==NULL alors on est en train de recopier le r1, donc pas de decalages à affectuer
     if(secMap==NULL){
         // copier dans dest->entries, commençant depuis idx_start, src->count relocations depuis src
@@ -154,7 +167,7 @@ int reloc_update_and_write(RelocSection * dest, RelocSection * src, int idx_star
     else{
         for(int i=0; i<src->count; i++){
             // On utilise l'index de la section cible pour trouver le bon offset
-            Elf32_Addr section_offset = secMap[src->shdr_idx].new_offset;
+            Elf32_Addr section_offset = secMap[src->shdr_idx].offset_supp;
             // Mise à jour de r_offset
             dest->entries[i+idx_start].r_offset = src->entries[i].r_offset + section_offset;
 
@@ -165,11 +178,11 @@ int reloc_update_and_write(RelocSection * dest, RelocSection * src, int idx_star
 
             // Correction de l'addend (que pour les symboles de type SECTION)
             if (ELF32_ST_TYPE(old_symtab[old_sym_idx].st_info) == STT_SECTION) {
-                Elf32_Addr offset_addend = secMap[old_symtab[old_sym_idx].st_shndx].new_offset;
+                Elf32_Addr offset_addend = secMap[old_symtab[old_sym_idx].st_shndx].offset_supp;
 
                 if (offset_addend > 0) {
                     // Accès direct aux 4 octets de l'instruction/donnée dans le buffer fusionné
-                    uint32_t *instruction_ptr = (uint32_t *)(section_contenu + dest->entries[i+idx_start].r_offset);
+                    uint32_t *instruction_ptr = (uint32_t *)(section_contenu[old_symtab[old_sym_idx].st_shndx] + dest->entries[i+idx_start].r_offset);
                     uint32_t val = reverse_4(*instruction_ptr);
 
                     if (type == R_ARM_CALL || type == R_ARM_JUMP24) {
@@ -204,7 +217,8 @@ int trouver_index_dans_RelocSection_par_nom(RelocSection * r, int r_length, Elf3
 
 int fusioner_reloc(RelocSection * reloc_fusion, int * rf_length, RelocSection * r1, int r1_length, RelocSection * r2, int r2_length,
                     SectionMap * r1_secMap, SectionMap * r2_secMap, SymbolMap symMap, 
-                    FILE * f, Elf32_Sym * r1_symtab, Elf32_Sym * r2_symtab, char * section_content, Elf32_Shdr * section_hdr){    
+                    Elf32_Sym * r1_symtab, Elf32_Sym * r2_symtab, char ** section_content, 
+                    Elf32_Shdr * section_header_f1, Elf32_Shdr * section_header_f2){    
     int c = 0;
     int r2_section_was_added[r2_length];
     for(int i=0; i<r2_length; i++){r2_section_was_added[i]=0; }
@@ -212,7 +226,7 @@ int fusioner_reloc(RelocSection * reloc_fusion, int * rf_length, RelocSection * 
     // pour chaque section de r1
     for(int i=0; i<r1_length; i++){
         // chercher la meme section dans r2
-        int r2_section_idx = trouver_index_dans_RelocSection_par_nom(r2, r2_length, section_hdr[r1[i].shdr_idx].sh_name, section_hdr);
+        int r2_section_idx = trouver_index_dans_RelocSection_par_nom(r2, r2_length, section_header_f1[r1[i].shdr_idx].sh_name, section_header_f2);
         // si ça existe, ajouter dans reloc_fusion les relocations de r1 et de r2
         if(r2_section_idx != -1){
             r2_section_was_added[r2_section_idx] = 1;
@@ -238,7 +252,8 @@ int fusioner_reloc(RelocSection * reloc_fusion, int * rf_length, RelocSection * 
             reloc_update_and_write(&(reloc_fusion[c]), &(r1[i]), 0, NULL, symMap, r1_symtab, section_content);
         }
         // mis à jour de shdr_idx
-        reloc_fusion[c].shdr_idx = r1_secMap[r1[i].shdr_idx].new_index;
+        reloc_fusion[c].shdr_idx = r1_secMap[r1[i].shdr_idx].new_indice;
+        reloc_fusion[c].target_idx = r1_secMap[r1[i].target_idx].new_indice;
         c++;
     }
 
@@ -252,7 +267,8 @@ int fusioner_reloc(RelocSection * reloc_fusion, int * rf_length, RelocSection * 
             }
             reloc_update_and_write(&(reloc_fusion[c]), &(r2[i]), 0, r2_secMap, symMap, r2_symtab, section_content);
             reloc_fusion[c].count = r2[i].count;
-            reloc_fusion[c].shdr_idx = r2_secMap[r2[i].shdr_idx].new_index;
+            reloc_fusion[c].shdr_idx = r2_secMap[r2[i].shdr_idx].new_indice;
+            reloc_fusion[c].target_idx = r2_secMap[r2[i].target_idx].new_indice;
             c++;
         }
     }

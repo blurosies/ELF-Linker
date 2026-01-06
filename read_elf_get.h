@@ -5,6 +5,7 @@
 
 typedef struct {
     Elf32_Half  shdr_idx;    // index d'en-tête de cette section de réimplantation
+    Elf32_Half  target_idx;  // Index de la section qu'on reloge
     Elf32_Rel  *entries;    // tableau de Elf32_Rel
     int         count;      // nombre d’entrées
 } RelocSection;
