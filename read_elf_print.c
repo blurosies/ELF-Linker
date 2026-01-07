@@ -192,7 +192,6 @@ void affiche_table_section(Elf32_Ehdr *header , Elf32_Shdr *sections, char *noms
     // Convertir les endianness si nécessaire pour les valeurs critiques
     int shnum = (header->e_shnum);
 
-
     printf("Section Headers:\n");
     printf("[Nr] %-18s %-15s %-8s %-6s %-6s %2s %3s %2s %2s %2s\n", 
            "Name", "Type", "Addr", "Off", "Size", "ES", "Flg", "Lk", "Inf", "Al");
@@ -306,29 +305,22 @@ const char* f_vis(unsigned char other) {
 
 /*^^^^^^^^^^^^^^aide pr afficher^^^^^^^^^^^^^^^^^^^*/
 
-void afficher_table_symboles(FILE *f, Elf32_Ehdr *header, Elf32_Sym *symtab, int nb_symboles, char *strtab, char *shstrtab) {
+void afficher_table_symboles(Elf32_Ehdr *header, Elf32_Sym *symtab, int nb_symboles, char *strtab, char *shstrtab, Elf32_Shdr *sections) {
     
-    //print du titre du tableau et les attributs de la table:
     printf("Symbol table '.symtab' contains %d entries:\n", nb_symboles);
     printf("   Num:    Value  Size Type    Bind   Vis      Ndx Name\n");
 
-    //print de chaque ligne du tableau en iteration:
-
-    //lecture de chaque symbole dans symtab et on le stock dans sym
     for (int i = 0; i < nb_symboles; i++) {
         Elf32_Sym sym = symtab[i];
         
-        //ici on gere la recuperation du name, on a deux cas celui ou le type est section ou le reste (les cas de variables ou noms de fonction)
         char *nom_final = "";
-        unsigned char type = ELF32_ST_TYPE(sym.st_info);  //att type pour savoir comment recuperer le name (dans quel cas on est avec ce symbole)
+        unsigned char type = ELF32_ST_TYPE(sym.st_info);
 
         if (type == STT_SECTION) {
-            Elf32_Shdr *sec_hdr;
             uint16_t ndx = reverse_2(sym.st_shndx);
-
-            if (ndx < (header->e_shnum)) { //le if est seulement une verification. rappel: sh_num le nbr de sections
-                recuperer_section_header(f, header, &sec_hdr, ndx, 1); //attention 
-                nom_final = shstrtab + reverse_4(sec_hdr->sh_name);
+            if (ndx < header->e_shnum) {
+  
+                nom_final = shstrtab + reverse_4(sections[ndx].sh_name);
             }
         } else {
             uint32_t name_offset = reverse_4(sym.st_name);
@@ -338,23 +330,14 @@ void afficher_table_symboles(FILE *f, Elf32_Ehdr *header, Elf32_Sym *symtab, int
                 nom_final = strtab + name_offset;
         }
     
-        //ici on gere les ndx : basics (on ecrit le nbr ndx), speciales : und, abs et com.
+        
         uint16_t shndx = reverse_2(sym.st_shndx);
         char ndx_str[10];
-        if (shndx == SHN_UNDEF) {
-            strcpy(ndx_str, "UND");
-        } 
-        else if (shndx == SHN_ABS) {
-            strcpy(ndx_str, "ABS");
-        } 
-        else if (shndx == SHN_COMMON) {
-            strcpy(ndx_str, "COM");
-        } 
-        else {
-            sprintf(ndx_str, "%3d", shndx);
-        }
+        if (shndx == SHN_UNDEF) strcpy(ndx_str, "UND");
+        else if (shndx == SHN_ABS) strcpy(ndx_str, "ABS");
+        else if (shndx == SHN_COMMON) strcpy(ndx_str, "COM");
+        else sprintf(ndx_str, "%3d", shndx);
 
-        //print tous ce qui a ete lu
         printf("  %4d: %08x %5d %-7s %-6s %-8s %3s %s\n",
                i,
                reverse_4(sym.st_value),

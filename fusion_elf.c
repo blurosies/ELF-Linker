@@ -36,7 +36,7 @@ int main(int argc, char * argv[]){
     erreur = lire_entete(f2, &header_f2);
     if(erreur) return 1 ;
     //Le header résultat de la fusion
-    Elf32_Ehdr *header_fusion = malloc(sizeof(Elf32_Ehdr));
+    Elf32_Ehdr header_fusion = header_f1;
 
     //--------------------------------------------- ----
     // Etape 6 : Fusion et renumérotation des sections
@@ -56,8 +56,9 @@ int main(int argc, char * argv[]){
         return 1;
     }
     //Fusionne la string table
-    int taille_string_table_s1=reverse_4(section_header_f1[header_f1.e_shstrndx].sh_size);
-    char*shstrtab_fusion=fusion_string_table(shstrtab_s1,shstrtab_s2,taille_string_table_s1,reverse_4(section_header_f2[header_f2.e_shstrndx].sh_size));
+    int taille_string_table_s1=reverse_4(section_header_f1[header_f1.e_shstrndx].sh_size);  
+    int taille_string_table_s2=reverse_4(section_header_f2[header_f2.e_shstrndx].sh_size);
+    char*shstrtab_fusion=fusion_string_table(shstrtab_s1,shstrtab_s2,taille_string_table_s1,taille_string_table_s2);
     Elf32_Shdr * section_header_clean_f1 = malloc(sizeof(Elf32_Shdr)*header_f1.e_shnum);
     if(section_header_clean_f1==NULL) return 1;
     Elf32_Shdr * section_header_clean_f2 = malloc(sizeof(Elf32_Shdr)*header_f2.e_shnum);
@@ -83,7 +84,7 @@ int main(int argc, char * argv[]){
     print_remapping_table(secMapF1,taille_s1);
     printf("Debug Map F2 :\n");
     print_remapping_table(secMapF2,taille_s2);
-    affiche_table_section(header_fusion,section_headers_fusion,shstrtab_fusion);
+    affiche_table_section(&header_fusion,section_headers_fusion,shstrtab_fusion);
 
     //-------------------------------------------------------------
     // Etape 7 : Fusion, renumérotation et correction des symboles 
@@ -98,6 +99,9 @@ int main(int argc, char * argv[]){
 
     Elf32_Sym *symbols_fusion = NULL;
     char *strtab_symbols_fusion = NULL; 
+    int sh_info_extrait = 0;
+    int size_strtab = 0; 
+
     SymbolMap symMap1, symMap2;
     symMap1 = calloc(nb_sym1, sizeof(int));
     for(int i=0; i<nb_sym1; i++){ symMap1[i]=-1; }
@@ -107,18 +111,26 @@ int main(int argc, char * argv[]){
         return 1;
     }
 
-    int nb_sym_total = fusioner_symbols(f1, &header_f1, section_header_f1, shstrtab_s1, f2, &header_f2, section_header_f2, shstrtab_s2,
-                                        secMapF1, secMapF2, &symbols_fusion, &strtab_symbols_fusion,
-                                        sym1, sym2, str1, str2, nb_sym1, nb_sym2, symMap1, symMap2);
+    int nb_sym_total = fusioner_symbols(f1, &header_f1, section_header_f1, shstrtab_s1, f2, &header_f2, section_header_f2, shstrtab_s2, secMapF1, secMapF2, &symbols_fusion, &strtab_symbols_fusion, &sh_info_extrait, &size_strtab, sym1, sym2, str1, str2, nb_sym1, nb_sym2, symMap1, symMap2);
 
     printf("Nombre total de symboles après fusion : %d\n", nb_sym_total);
+    printf("sh_info : %d\n", sh_info_extrait);
+    printf("taille de .strtab : %d octets \n", size_strtab);
 
     printf("\n=== Affichage de la table des symboles fusionnée ===\n");
-    afficher_table_symboles_memoire(header_fusion, symbols_fusion, nb_sym_total, strtab_symbols_fusion, shstrtab_fusion, section_headers_fusion);
+    afficher_table_symboles(&header_fusion, symbols_fusion, nb_sym_total, strtab_symbols_fusion, shstrtab_fusion, section_headers_fusion);
 
     //-------------------------------------------------------------
     // Etape 8 : Fusion et correction des tables de réimplantations
     //-------------------------------------------------------------
+    for(int i=0; i<nb_sym1; i++){
+        printf("%d ",symMap1[i]);
+    }
+    printf("\n\n");
+    for(int i=0; i<nb_sym2; i++){
+        printf("%d ",symMap2[i]);
+    }
+    printf("\n\n");
     for(int i=0; i<nb_sym1; i++){
         printf("%d ",symMap1[i]);
     }
@@ -134,7 +146,6 @@ int main(int argc, char * argv[]){
     erreur = lire_reloc(f2, header_f2.e_shnum, section_header_f2, reloc_f2, &nb_reloc_f2);
     nb_reloc_fusion = nb_reloc_f1+nb_reloc_f2;
     RelocSection reloc_fusion[nb_reloc_fusion]; // très probable que le nmbr de section apres fusion est < (nb_reloc_f1+nb_reloc_f2)
-    
     erreur = fusioner_reloc(reloc_fusion, &nb_reloc_fusion, reloc_f1, nb_reloc_f1, reloc_f2, nb_reloc_f2,
                     secMapF1, secMapF2, symMap1, symMap2,
                     sym1, sym2, symbols_fusion, sections_content, section_header_f1, section_header_f2);
@@ -150,13 +161,24 @@ int main(int argc, char * argv[]){
     //-------------------------------------------------------------
     // Etape 9 : Production d’un fichier résultat au format ELF
     //-------------------------------------------------------------
-
+    int num_symtab=trouver_numero_section(f1,".symtab",&header_f1,shstrtab_s1);
+    Elf32_Shdr *section_header_symtab;
+    recuperer_section_header(f1,&header_f1,&section_header_symtab,num_symtab,1);
+    ajouter_section_header_symtab(section_header_symtab,nb_sym_total,&header_fusion,section_headers_fusion,sh_info_extrait);
+    int num_strtab=trouver_numero_section(f1,".strtab",&header_f1,shstrtab_s1);
+    Elf32_Shdr *section_header_strtab;
+    recuperer_section_header(f1,&header_f1,&section_header_strtab,num_strtab,1);
+    ajouter_section_header_str_table(section_header_strtab,&header_fusion,section_headers_fusion,size_strtab);
+    ajouter_section_header_reloc_table(f1,&header_f1,section_header_f1,f2,&header_f2,section_header_f2,shstrtab_s1,shstrtab_s2,&header_fusion,section_headers_fusion,reloc_fusion,nb_reloc_fusion,shstrtab_fusion);
+    ajouter_section_header_string_table(&header_f1,&header_fusion,section_header_f1,section_headers_fusion,taille_string_table_s1+taille_string_table_s2,shstrtab_fusion,sections_content);
+    affiche_table_section(&header_fusion,section_headers_fusion,shstrtab_fusion);
+    
+    fusion_fichier_resultat(&header_fusion,sections_content,section_headers_fusion,symbols_fusion,nb_sym_total,reloc_fusion,strtab_symbols_fusion,shstrtab_fusion);
 
     free(sym1);
     free(str1);
     free(sym2);
     free(str2);
-    free(header_fusion);
     free(section_header_clean_f1);
     free(section_header_clean_f2);
     free(section_headers_fusion);
