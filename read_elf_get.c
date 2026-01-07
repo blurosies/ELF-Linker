@@ -168,7 +168,7 @@ int lire_reloc(FILE *f, Elf32_Half e_shnum, Elf32_Shdr *sections, RelocSection *
         if (reverse_4(sec->sh_type) == SHT_REL) {
             RelocSection *rs = &out_array[*count];
             rs->shdr_idx = i;
-            rs->target_idx = sec->sh_info;
+            rs->target_idx = reverse_4(sec->sh_info);
 
             // Nombre d’entrées
             Elf32_Word sh_size = reverse_4(sec->sh_size);

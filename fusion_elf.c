@@ -12,6 +12,7 @@ int main(int argc, char * argv[]){
     // gestion d'erreur
     if (argc!= 3)
     {
+        printf("%d\n", argc);
         manuel_utilisation_fusion();
         return 0;
     }
@@ -68,44 +69,46 @@ int main(int argc, char * argv[]){
     Elf32_Shdr * section_headers_fusion = malloc(sizeof(Elf32_Shdr)*(header_f1.e_shnum+header_f2.e_shnum));
 
     SectionMap *secMapF1 = malloc(sizeof(SectionMap)*header_f1.e_shnum);
-    for(int i=0;i<header_f1.e_shnum;i++){ secMapF1[i].new_indice=-1; secMapF1[i].new_indice=-1;}
+    for(int i=0;i<header_f1.e_shnum;i++){ secMapF1[i].new_indice=-1; secMapF1[i].offset_supp=0;}
     SectionMap *secMapF2 = malloc(sizeof(SectionMap)*header_f2.e_shnum);
-    for(int i=0;i<header_f2.e_shnum;i++){ secMapF2[i].new_indice=-1; secMapF2[i].offset_supp=-1;}
+    for(int i=0;i<header_f2.e_shnum;i++){ secMapF2[i].new_indice=-1; secMapF2[i].offset_supp=0;}
     char ** sections_content = malloc(sizeof(char *)*(header_f1.e_shnum+header_f2.e_shnum));
-    // a cette etape le tableau section_headers_fusion ne pas complet : 
-    // par exemple il manque les adresses reelles sur sh_offset. 
-    // Ce tableau sera completé à l'étape 9
 
-    Remapping *MapF2 = calloc(header_f2.e_shnum,sizeof(Remapping)*header_f2.e_shnum);
-    Remapping *MapF1 = calloc(header_f1.e_shnum,sizeof(Remapping)*header_f1.e_shnum);
-
-    for(int i =1;i<header_f2.e_shnum;i++){ MapF2[i].new_indice=-1;}
-    for(int i =1;i<header_f1.e_shnum;i++){ MapF1[i].new_indice=-1;}
 
     fusioner_section(header_fusion,section_header_clean_f1,taille_s1,section_header_clean_f2,taille_s2,
                      section_headers_fusion,taille_string_table_s1,shstrtab_fusion, secMapF1, secMapF2, &sections_content, f1, f2);
-                     section_headers_fusion,taille_string_table_s1,shstrtab_fusion,MapF2, MapF1);
-    //pour debug
-    print_remapping_table(secMapF2,header_f2.e_shnum);
-    printf("Debug Map F2 :\n");
-    print_remapping_table(MapF2,header_f2.e_shnum);
+    // //pour debug
     printf("Debug Map F1 :\n");
-    print_remapping_table(MapF2,header_f1.e_shnum);
+    print_remapping_table(secMapF1,taille_s1);
+    printf("Debug Map F2 :\n");
+    print_remapping_table(secMapF2,taille_s2);
     affiche_table_section(header_fusion,section_headers_fusion,shstrtab_fusion);
 
     //-------------------------------------------------------------
     // Etape 7 : Fusion, renumérotation et correction des symboles 
     //-------------------------------------------------------------
 
-    SymbolMap symbols_fusion = NULL;
-    Elf32_Sym * r1_symtab = NULL;
-    Elf32_Sym * r2_symtab = NULL;
     printf("\n--- Etape 7 : Fusion des symboles ---\n");
+    Elf32_Sym *sym1 = NULL, *sym2 = NULL;
+    char *str1 = NULL, *str2 = NULL;
+    int nb_sym1 = 0, nb_sym2 = 0;
+    charger_donnees_symboles(f1, &header_f1, section_header_f1, shstrtab_s1, &sym1, &nb_sym1, &str1);
+    charger_donnees_symboles(f2, &header_f2, section_header_f2, shstrtab_s2, &sym2, &nb_sym2, &str2);
 
     Elf32_Sym *symbols_fusion = NULL;
     char *strtab_symbols_fusion = NULL; 
-    
-    int nb_sym_total = fusioner_symbols(f1, &header_f1, section_header_f1, shstrtab_s1, f2, &header_f2, section_header_f2, shstrtab_s2, MapF2, MapF1, &symbols_fusion, &strtab_symbols_fusion);
+    SymbolMap symMap1, symMap2;
+    symMap1 = calloc(nb_sym1, sizeof(int));
+    for(int i=0; i<nb_sym1; i++){ symMap1[i]=-1; }
+    symMap2 = calloc(nb_sym2, sizeof(int));
+    for(int i=0; i<nb_sym2; i++){ symMap2[i]=-1; }
+    if (!symMap1 || !symMap2) {
+        return 1;
+    }
+
+    int nb_sym_total = fusioner_symbols(f1, &header_f1, section_header_f1, shstrtab_s1, f2, &header_f2, section_header_f2, shstrtab_s2,
+                                        secMapF1, secMapF2, &symbols_fusion, &strtab_symbols_fusion,
+                                        sym1, sym2, str1, str2, nb_sym1, nb_sym2, symMap1, symMap2);
 
     printf("Nombre total de symboles après fusion : %d\n", nb_sym_total);
 
@@ -115,32 +118,45 @@ int main(int argc, char * argv[]){
     //-------------------------------------------------------------
     // Etape 8 : Fusion et correction des tables de réimplantations
     //-------------------------------------------------------------
+    // for(int i=0; i<nb_sym1; i++){
+    //     printf("%d ",symMap1[i]);
+    // }
+    // printf("\n\n");
+    // for(int i=0; i<nb_sym2; i++){
+    //     printf("%d ",symMap2[i]);
+    // }
+    // printf("\n\n");
+
     RelocSection reloc_f1[header_f1.e_shnum], reloc_f2[header_f2.e_shnum];
     int nb_reloc_f1, nb_reloc_f2, nb_reloc_fusion;
-    nb_reloc_fusion = nb_reloc_f1+nb_reloc_f2;
     erreur = lire_reloc(f1, header_f1.e_shnum, section_header_f1, reloc_f1, &nb_reloc_f1);
     erreur = lire_reloc(f2, header_f2.e_shnum, section_header_f2, reloc_f2, &nb_reloc_f2);
+    nb_reloc_fusion = nb_reloc_f1+nb_reloc_f2;
     RelocSection reloc_fusion[nb_reloc_fusion]; // très probable que le nmbr de section apres fusion est < (nb_reloc_f1+nb_reloc_f2)
     
     erreur = fusioner_reloc(reloc_fusion, &nb_reloc_fusion, reloc_f1, nb_reloc_f1, reloc_f2, nb_reloc_f2,
-                    secMapF1, secMapF2, symbols_fusion, 
-                    r1_symtab, r2_symtab, sections_content, section_header_f1, section_header_f2);
+                    secMapF1, secMapF2, symMap1, symMap2,
+                    sym1, sym2, symbols_fusion, sections_content, section_header_f1, section_header_f2);
     if (erreur==1){
         return erreur;
     }
-    // afficher_toutes_relocations(reloc_fusion, nb_reloc_fusion, symbols_fusion, nb_symb, strtab, shstrtab_fusion, section_headers_fusion, header_fusion)
+    afficher_toutes_relocations(reloc_fusion, nb_reloc_fusion, symbols_fusion, nb_sym_total, strtab_symbols_fusion, shstrtab_fusion, section_headers_fusion, header_fusion);
     
     //-------------------------------------------------------------
     // Etape 9 : Production d’un fichier résultat au format ELF
     //-------------------------------------------------------------
 
 
+    free(sym1);
+    free(str1);
+    free(sym2);
+    free(str2);
     free(header_fusion);
     free(section_header_clean_f1);
     free(section_header_clean_f2);
     free(section_headers_fusion);
-    free(MapF1);
-    free(MapF2);
+    free(secMapF1);
+    free(secMapF2);
     free(shstrtab_s1);
     free(shstrtab_s2);
     free(shstrtab_fusion);

@@ -3,11 +3,6 @@
 #include "elf.h"
 #include "read_elf_get.h"
 
-typedef struct {
-    char *data;      // Le contenu binaire fusionné
-    Elf32_Word size;   // Taille totale actuelle
-} MergedContent;
-
 //Structure contenant le nouvelle indice et l'offset en plus pour acceder a la partie du fichier2
 typedef struct
 {
@@ -30,10 +25,14 @@ int section_utile(Elf32_Shdr *sections,Elf32_Ehdr *header,char *shstrtab,Elf32_S
 int fusioner_section(Elf32_Ehdr *header_fusion,Elf32_Shdr *sections1,int taille_s1,Elf32_Shdr *sections2,int taille_s2,
                     Elf32_Shdr * section_headers_fusion,int taille_string_table_s1,char* shstrtab_fusion,SectionMap *Map_f1, SectionMap *Map_f2, char *** sections_content, FILE * f1, FILE * f2);
 
+void charger_donnees_symboles(FILE *f, Elf32_Ehdr *hdr, Elf32_Shdr *shdr, char *shstrtab, Elf32_Sym **syms, int *nb_syms, char **strtab) ;
 void afficher_table_symboles_memoire(Elf32_Ehdr *header, Elf32_Sym *symtab, int nb_symboles, char *strtab, char *shstrtab, Elf32_Shdr *sections);
-int fusioner_symbols(FILE *f1, Elf32_Ehdr *h1, Elf32_Shdr *sh1, char *shstrtab1, FILE *f2, Elf32_Ehdr *h2, Elf32_Shdr *sh2, char *shstrtab2, Remapping *map_f2, Remapping *map_f1, Elf32_Sym **sym_out, char **str_out);
+int fusioner_symbols(FILE *f1, Elf32_Ehdr *h1, Elf32_Shdr *sh1, char *shstrtab1, FILE *f2, Elf32_Ehdr *h2, Elf32_Shdr *sh2, char *shstrtab2,
+                     SectionMap *map_f1, SectionMap *map_f2, Elf32_Sym **sym_out, char **str_out,
+                    Elf32_Sym * sym1, Elf32_Sym * sym2, char * str1, char * str2, int nb_sym1, int nb_sym2, SymbolMap sm1, SymbolMap sm2);
+// int fusioner_symbols(FILE *f1, Elf32_Ehdr *h1, Elf32_Shdr *sh1, char *shstrtab1, FILE *f2, Elf32_Ehdr *h2, Elf32_Shdr *sh2, char *shstrtab2, SectionMap *map_f2, SectionMap *map_f1, Elf32_Sym **sym_out, char **str_out);
 
 int fusioner_reloc(RelocSection * reloc_fusion, int * rf_length, RelocSection * r1, int r1_length, RelocSection * r2, int r2_length,
-                    SectionMap * r1_secMap, SectionMap * r2_secMap, SymbolMap symMap, 
-                    Elf32_Sym * r1_symtab, Elf32_Sym * r2_symtab , char ** sections_content, Elf32_Shdr * section_hdr_f1, Elf32_Shdr * section_hdr_f2);
+                    SectionMap * r1_secMap, SectionMap * r2_secMap, SymbolMap symMap1, SymbolMap symMap2, 
+                    Elf32_Sym * r1_symtab, Elf32_Sym * r2_symtab ,Elf32_Sym * symtab_fusion, char ** sections_content, Elf32_Shdr * section_hdr_f1, Elf32_Shdr * section_hdr_f2);
 #endif
