@@ -234,12 +234,12 @@ void afficherSection(char*section_contenue,const Elf32_Shdr *section_header,char
     //Soit erreur d'alloc ou lecture du contenue
     if(section_contenue==NULL && (taille_section==0 || type_section==SHT_NOBITS)){
             printf("Section ");
-            affiche_nom(section_header,shstrtab);
+            // affiche_nom(section_header,shstrtab);
             printf(" has no data to dump\n");
             return;
     }
     printf("\nHex dump of section");
-    affiche_nom(section_header,shstrtab);
+    // affiche_nom(section_header,shstrtab);
     printf(":\n");
     printf(" NOTE: This section has relocations against it, but these have NOT been applied to this dump.\n");
     char current;

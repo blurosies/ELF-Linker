@@ -1,0 +1,25 @@
+arm-none-eabi-as -EB ./TESTS/test_addend_1a.s -o ./TESTS/test_addend_1a.o
+arm-none-eabi-as -EB ./TESTS/test_addend_1b.s -o ./TESTS/test_addend_1b.o
+arm-none-eabi-ld -EB -r -o ./TESTS/fusion.o ./TESTS/test_addend_1a.o ./TESTS/test_addend_1b.o
+arm-none-eabi-ld -EB ./TESTS/test_addend_1a.o ./TESTS/test_addend_1b.o -o ./TESTS/final.o
+readelf -r ./TESTS/test_addend_1a.o
+readelf -r ./TESTS/test_addend_1b.o
+readelf -r ./TESTS/fusion.o
+readelf -x .text ./TESTS/test_addend_1a.o
+readelf -x .text ./TESTS/test_addend_1b.o
+readelf -x .text ./TESTS/fusion.o
+
+./fusion_elf ./TESTS/test_addend_1a.o ./TESTS/test_addend_1b.o
+readelf -x .text ./TESTS/test_addend_1a.o
+readelf -x .text ./TESTS/test_addend_1b.o
+
+arm-none-eabi-gcc -mbig-endian -c ./TESTS/file1.c -o ./TESTS/file1.o
+arm-none-eabi-gcc -mbig-endian -c ./TESTS/file2.c -o ./TESTS/file2.o
+arm-none-eabi-ld -EB -r -o ./TESTS/fusion1.o ./TESTS/file1.o ./TESTS/file2.o
+arm-none-eabi-ld -EB ./TESTS/file1.o ./TESTS/file2.o -o ./TESTS/final1.o
+readelf -r ./TESTS/file1.o
+readelf -r ./TESTS/file2.o
+readelf -r ./TESTS/fusion1.o
+readelf -x .text ./TESTS/file1.o
+readelf -x .text ./TESTS/file2.o
+readelf -x .text ./TESTS/final1.o

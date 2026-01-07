@@ -120,7 +120,7 @@ int fusioner_section(Elf32_Ehdr *header_fusion,Elf32_Shdr *sections1, int taille
 
                         lire_contenu_section_header(f1, &p1, &sections1[i]);
                         lire_contenu_section_header(f2, &p2, &sections2[j]);
-
+                        
                         (*section_content)[nb_sections_header] = malloc(size1 + size2);
                         memcpy((*section_content)[nb_sections_header], p1, size1);
                         memcpy((*section_content)[nb_sections_header] + size1, p2, size2);
@@ -454,7 +454,6 @@ int reloc_update_and_write(RelocSection *dest, RelocSection *src, int idx_start,
 
     Elf32_Addr offset_supp = 0;
     char *buffer_to_patch = NULL;
-
     if (secMap != NULL && src->target_idx >= 0) {
         int new_idx = secMap[src->target_idx].new_indice;
         offset_supp = (new_idx != -1) ? secMap[src->target_idx].offset_supp : 0;
@@ -464,14 +463,14 @@ int reloc_update_and_write(RelocSection *dest, RelocSection *src, int idx_start,
     for (int i=0; i<src->count; i++) {
         int old_sym_idx = ELF32_R_SYM(src->entries[i].r_info);
         // regarder si on a gardé ce symbol
-        if (symMap[old_sym_idx] == -1) {
-            continue; // skip symbols non definis
+        if (old_sym_idx != 0 && symMap[old_sym_idx] == -1) {
+            continue;
         }
         // on ajoute à la relocation courante l offset supplementaire
         dest->entries[current_pos].r_offset = src->entries[i].r_offset + offset_supp;
         int type = ELF32_R_TYPE(src->entries[i].r_info);
-        dest->entries[current_pos].r_info = ELF32_R_INFO(symMap[old_sym_idx], type);
-
+        int new_sym = (old_sym_idx == 0) ? 0 : symMap[old_sym_idx];
+        dest->entries[current_pos].r_info = ELF32_R_INFO(new_sym, type);
         // si le contenu de section correspondante n est pas null
         if (buffer_to_patch != NULL) {
             Elf32_Sym sym = old_symtab[old_sym_idx];
@@ -481,7 +480,6 @@ int reloc_update_and_write(RelocSection *dest, RelocSection *src, int idx_start,
                 if (sec_offset != 0) {
                     Elf32_Addr *ptr = (Elf32_Addr *)(buffer_to_patch + dest->entries[current_pos].r_offset);
                     Elf32_Addr val = reverse_4(*ptr);
-
                     // apply patch depending on type
                     if (type == R_ARM_CALL || type == R_ARM_JUMP24) {
                         Elf32_Sword addend = val & 0x00FFFFFF;
