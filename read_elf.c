@@ -70,7 +70,6 @@ int main(int argc, char *argv[]) {
         fclose(f);
         return 1;
     }
-
     //----------------------------------
     // Etape 1 : Affichage de l’en-tête
     //----------------------------------
@@ -84,7 +83,7 @@ int main(int argc, char *argv[]) {
     if (do_sections) {
         Elf32_Shdr *sections; 
         if (recuperer_section_header(f, &header, &sections, 0, header.e_shnum) == 0) {
-            affiche_table_section(f, &header, sections, shstrtab);
+            affiche_table_section(&header, sections, shstrtab);
             free(sections);
         }
     }
@@ -124,28 +123,28 @@ int main(int argc, char *argv[]) {
         
         if (num_strtab != -1 && symtab != NULL) {
             lire_contenu_section_numero(f, &strtab_data, &header, num_strtab);
-
-            //----------------------------------------------
-            // Etape 4 : Affichage de la table des symboles
-            //----------------------------------------------
-            if (do_symbols) {
-                afficher_table_symboles(f, &header, symtab, nb_sym, strtab_data, shstrtab);
-            }
-
-            //--------------------------------------------------
-            // Etape 5 : Affichage des tables de réimplantation
-            //--------------------------------------------------
-            if (do_reloc) {
-                Elf32_Shdr *sections_headers; 
-                if (recuperer_section_header(f, &header, &sections_headers, 0, header.e_shnum) == 0) {
-                    RelocSection rs[header.e_shnum];
-                    int n_section_reloc;
-                    if (lire_reloc(f, header.e_shnum, sections_headers, rs, &n_section_reloc) == 0) {
-                        afficher_toutes_relocations(rs, n_section_reloc, symtab, nb_sym, strtab_data, shstrtab, sections_headers, &header);
-                    }
-                    free(sections_headers);
+            Elf32_Shdr *sections_headers; 
+            if (recuperer_section_header(f, &header, &sections_headers, 0, header.e_shnum) == 0) {
+                //----------------------------------------------
+                // Etape 4 : Affichage de la table des symboles
+                //----------------------------------------------
+                if (do_symbols) {
+                        afficher_table_symboles(&header, symtab, nb_sym, strtab_data, shstrtab, sections_headers);
                 }
-            }
+
+                //--------------------------------------------------
+                // Etape 5 : Affichage des tables de réimplantation
+                //--------------------------------------------------
+                if (do_reloc) {
+                    
+                        RelocSection rs[header.e_shnum];
+                        int n_section_reloc;
+                        if (lire_reloc(f, header.e_shnum, sections_headers, rs, &n_section_reloc) == 0) {
+                            afficher_toutes_relocations(rs, n_section_reloc, symtab, nb_sym, strtab_data, shstrtab, sections_headers, &header);
+                        }
+                        free(sections_headers);
+                    }
+                }
             free(strtab_data);
             free(symtab);
         }

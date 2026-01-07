@@ -1,4 +1,5 @@
 #include "read_elf_print.h"
+#include "read_elf_get.h"
 #include "util.h"
 #include <string.h>
 
@@ -185,38 +186,11 @@ void afficher_entete(Elf32_Ehdr *header){
     printf("%-36s %d\n", "  Section header string table index:", header->e_shstrndx);
 }
 
-// Recupere nb_sections header  section en commençant a l'indice numero par effet de bord
-int recuperer_section_header(FILE*f,const Elf32_Ehdr *header,Elf32_Shdr **section_header,int numero, int nb_sections){
-    if(numero>=header->e_shnum){
-        fprintf(stderr,"Le numero de section n'existe pas\n");
-        return 1 ;
-    }
-    //Place le curseur au niveau du header de la section qu'on souhaite lire
-    // avec offset_section+index*size_section puis lecture
-    int error=0;
-    Elf32_Shdr *temp = malloc(sizeof(Elf32_Shdr)*nb_sections) ; 
-    if(temp == NULL){
-        printf("Erreur de l'allocation du header \n") ; 
-        return 1 ; 
-    }
-    
-    fseek(f,header->e_shoff+numero*header->e_shentsize,SEEK_SET); //On met notre curseur au niveau de la premiere section
-    error=fread(temp,sizeof(*temp),nb_sections,f);
-    if(error != nb_sections){
-        fprintf(stderr,"%d",error);
-        fprintf(stderr,"Erreur pendant la lecture du header de la section\n");
-        free(temp) ; 
-        return 1;
-    }
-    *section_header = temp ; 
-    return 0 ; 
-}
 
-void affiche_table_section(FILE *f , Elf32_Ehdr *header , Elf32_Shdr *sections, char *noms) {
+void affiche_table_section(Elf32_Ehdr *header , Elf32_Shdr *sections, char *noms) {
     
     // Convertir les endianness si nécessaire pour les valeurs critiques
     int shnum = (header->e_shnum);
-
 
     printf("Section Headers:\n");
     printf("[Nr] %-18s %-15s %-8s %-6s %-6s %2s %3s %2s %2s %2s\n", 
@@ -331,29 +305,22 @@ const char* f_vis(unsigned char other) {
 
 /*^^^^^^^^^^^^^^aide pr afficher^^^^^^^^^^^^^^^^^^^*/
 
-void afficher_table_symboles(FILE *f, Elf32_Ehdr *header, Elf32_Sym *symtab, int nb_symboles, char *strtab, char *shstrtab) {
+void afficher_table_symboles(Elf32_Ehdr *header, Elf32_Sym *symtab, int nb_symboles, char *strtab, char *shstrtab, Elf32_Shdr *sections) {
     
-    //print du titre du tableau et les attributs de la table:
     printf("Symbol table '.symtab' contains %d entries:\n", nb_symboles);
     printf("   Num:    Value  Size Type    Bind   Vis      Ndx Name\n");
 
-    //print de chaque ligne du tableau en iteration:
-
-    //lecture de chaque symbole dans symtab et on le stock dans sym
     for (int i = 0; i < nb_symboles; i++) {
         Elf32_Sym sym = symtab[i];
         
-        //ici on gere la recuperation du name, on a deux cas celui ou le type est section ou le reste (les cas de variables ou noms de fonction)
         char *nom_final = "";
-        unsigned char type = ELF32_ST_TYPE(sym.st_info);  //att type pour savoir comment recuperer le name (dans quel cas on est avec ce symbole)
+        unsigned char type = ELF32_ST_TYPE(sym.st_info);
 
         if (type == STT_SECTION) {
-            Elf32_Shdr *sec_hdr;
             uint16_t ndx = reverse_2(sym.st_shndx);
-
-            if (ndx < (header->e_shnum)) { //le if est seulement une verification. rappel: sh_num le nbr de sections
-                recuperer_section_header(f, header, &sec_hdr, ndx, 1); //attention 
-                nom_final = shstrtab + reverse_4(sec_hdr->sh_name);
+            if (ndx < header->e_shnum) {
+  
+                nom_final = shstrtab + reverse_4(sections[ndx].sh_name);
             }
         } else {
             uint32_t name_offset = reverse_4(sym.st_name);
@@ -363,23 +330,14 @@ void afficher_table_symboles(FILE *f, Elf32_Ehdr *header, Elf32_Sym *symtab, int
                 nom_final = strtab + name_offset;
         }
     
-        //ici on gere les ndx : basics (on ecrit le nbr ndx), speciales : und, abs et com.
+        
         uint16_t shndx = reverse_2(sym.st_shndx);
         char ndx_str[10];
-        if (shndx == SHN_UNDEF) {
-            strcpy(ndx_str, "UND");
-        } 
-        else if (shndx == SHN_ABS) {
-            strcpy(ndx_str, "ABS");
-        } 
-        else if (shndx == SHN_COMMON) {
-            strcpy(ndx_str, "COM");
-        } 
-        else {
-            sprintf(ndx_str, "%3d", shndx);
-        }
+        if (shndx == SHN_UNDEF) strcpy(ndx_str, "UND");
+        else if (shndx == SHN_ABS) strcpy(ndx_str, "ABS");
+        else if (shndx == SHN_COMMON) strcpy(ndx_str, "COM");
+        else sprintf(ndx_str, "%3d", shndx);
 
-        //print tous ce qui a ete lu
         printf("  %4d: %08x %5d %-7s %-6s %-8s %3s %s\n",
                i,
                reverse_4(sym.st_value),
@@ -397,25 +355,16 @@ void afficher_toutes_relocations(RelocSection* rs, int n_rs, Elf32_Sym *symbols,
     for (int i = 0; i < n_rs; i++) {
         int n = rs[i].count;
 
-        printf("\nRelocation section %s at offset 0x%X contains %d entries:\n",
-             shstrtab + reverse_4(rs[i].hdr->sh_name), reverse_4(rs[i].hdr->sh_offset), n);
+        printf("\nRelocation section '%s' at offset 0x%X contains %d entries:\n",
+             shstrtab + reverse_4(sections[rs[i].shdr_idx].sh_name), reverse_4(sections[rs[i].shdr_idx].sh_offset), n);
         printf("  Offset     Type           Symbol\n");
         for (int j = 0; j < n; j++) {
             Elf32_Addr offset;
             Elf32_Word type, sym_index;
             char *sym_name = "";
-
-            if (rs[i].is_rela) {
-                Elf32_Rela *rela = (Elf32_Rela *)rs[i].entries;
-                offset    = rela[j].r_offset;
-                type      = ELF32_R_TYPE(rela[j].r_info);
-                sym_index = ELF32_R_SYM(rela[j].r_info);
-            } else {
-                Elf32_Rel *rel = (Elf32_Rel *)rs[i].entries;
-                offset    = rel[j].r_offset;
-                type      = ELF32_R_TYPE(rel[j].r_info);
-                sym_index = ELF32_R_SYM(rel[j].r_info);
-            }
+            offset    = rs[i].entries[j].r_offset;
+            type      = ELF32_R_TYPE(rs[i].entries[j].r_info);
+            sym_index = ELF32_R_SYM(rs[i].entries[j].r_info);
             if (sym_index >= (Elf32_Word)nb_symbols) {
                 sym_name = "<index hors limites>";
             } else {
