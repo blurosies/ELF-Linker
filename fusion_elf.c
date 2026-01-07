@@ -77,7 +77,7 @@ int main(int argc, char * argv[]){
     for (int i = 0; i < (header_f1.e_shnum + header_f2.e_shnum); i++)
         sections_content[i] = NULL;
 
-    fusioner_section(header_fusion,section_header_clean_f1,taille_s1,section_header_clean_f2,taille_s2,
+    fusioner_section(&header_fusion,section_header_clean_f1,taille_s1,section_header_clean_f2,taille_s2,
                      section_headers_fusion,taille_string_table_s1,shstrtab_fusion, secMapF1, secMapF2, &sections_content, f1, f2);
     // //pour debug
     printf("Debug Map F1 :\n");
@@ -152,11 +152,11 @@ int main(int argc, char * argv[]){
     if (erreur==1){
         return erreur;
     }
-    afficher_toutes_relocations(reloc_fusion, nb_reloc_fusion, symbols_fusion, nb_sym_total, strtab_symbols_fusion, shstrtab_fusion, section_headers_fusion, header_fusion);
-    printf("\nSections_content : \n");
-    for(int i=0; i<header_f1.e_shnum+header_f2.e_shnum; i++){
-        afficherSection(sections_content[i],&(section_headers_fusion[i]),NULL);
-    }
+    afficher_toutes_relocations(reloc_fusion, nb_reloc_fusion, symbols_fusion, nb_sym_total, strtab_symbols_fusion, shstrtab_fusion, section_headers_fusion, &header_fusion);
+    // printf("\nSections_content : \n");
+    // for(int i=0; i<header_f1.e_shnum+header_f2.e_shnum; i++){
+    //     afficherSection(sections_content[i],&(section_headers_fusion[i]),NULL);
+    // }
 
     //-------------------------------------------------------------
     // Etape 9 : Production d’un fichier résultat au format ELF
