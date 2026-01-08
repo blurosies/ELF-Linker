@@ -27,9 +27,7 @@ menu_oracle() {
         echo "             | 1. Comparer les headers.             |"            
         echo "             | 2. Comparer les Sections.            |"   
         echo "             | 3. Comparer le contenu des sections. |"
-        echo "             | 4. Comparer les tables de            |"
-        echo "             |    reallocation                      |"
-        echo "             | 5. Comparer les tables de symboles   |"
+        echo "             | 4. Comparer les tables de symboles   |"
         echo "             | q. Quitter (Retour au menu principal)|"
         echo "             +--------------------------------------+"
         read -p " > " choix_oracle
@@ -38,8 +36,7 @@ menu_oracle() {
             1) $commande_oracle -h "$OUTPUT_oracle" "$OUTPUT" ;;
             2) $commande_oracle -S "$OUTPUT_oracle" "$OUTPUT" ;;
             3) $commande_oracle -s "$OUTPUT_oracle" "$OUTPUT" ;;
-            4) $commande_oracle -r "$OUTPUT_oracle" "$OUTPUT" ;;
-            5) $commande_oracle -y "$OUTPUT_oracle" "$OUTPUT" ;;
+            4) $commande_oracle -y "$OUTPUT_oracle" "$OUTPUT" ;;
             q|Q) 
                 echo "Retour..."
                 break 
