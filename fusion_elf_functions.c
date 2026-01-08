@@ -184,7 +184,7 @@ int fusioner_section(Elf32_Ehdr *header_fusion,Elf32_Shdr *sections1, int taille
 
                 section_headers_fusion[nb_sections_header].sh_offset = reverse_4(offset);
                 section_headers_fusion[nb_sections_header].sh_name =
-                    reverse_4(taille_string_table_s1) + sections2[i].sh_name;
+                    reverse_4(taille_string_table_s1 + reverse_4(sections2[i].sh_name));
 
                 Map_f2[i].new_indice = nb_sections_header;
                 Map_f2[i].offset_supp = 0;
@@ -353,9 +353,9 @@ int fusioner_symbols(FILE *f1, Elf32_Ehdr *h1, Elf32_Shdr *sh1, char *shstrtab1,
         if (ELF32_ST_TYPE(sym2[i].st_info) == STT_SECTION) {
             int new_idx_f2 = map_f2[shndx].new_indice;
             int deja_present_dans_f1 = 0;
-
+            int k =0;
             //on parcourt la map du fichier 1 pour voir si une section de f1 pointe déjà vers cet index final
-            for (int k = 0; k < h1->e_shnum; k++) {
+            for (k = 0; k < h1->e_shnum; k++) {
                  //si une section de F1 (non supprimee) a le meme index que notre section de f2:
                 if (map_f1[k].new_indice == new_idx_f2 && map_f1[k].new_indice != -1) {
                     deja_present_dans_f1 = 1;
@@ -365,8 +365,10 @@ int fusioner_symbols(FILE *f1, Elf32_Ehdr *h1, Elf32_Shdr *sh1, char *shstrtab1,
             }
 
             if (deja_present_dans_f1) {
-                continue; 
+                symMap2[i] = map_f1[k].new_indice;
+                continue;
             }
+
         }
 
         char *nom_actuel = str2 + reverse_4(sym2[i].st_name); //1
@@ -455,14 +457,11 @@ int fusioner_symbols(FILE *f1, Elf32_Ehdr *h1, Elf32_Shdr *sh1, char *shstrtab1,
                     //on remplace le UND de f1 avec la def de f2
                     int existing_name_off = reverse_4((*sym_out)[k].st_name);
                     corriger_symbole(&(*sym_out)[k], &sym2[i], map_f2, existing_name_off); //on reutilise l'offset du nom existant
-                    symbole_traite = 1; 
                 }
                 //cas ou l'ancien DEF et nou UND
-                else {
-                    symMap2[i] = k;
-                    //on garde celui de f1 en ignorant celui de f2
-                    symbole_traite = 1; 
-                }
+                symMap2[i] = k;
+                //on garde celui de f1 en ignorant celui de f2
+                symbole_traite = 1; 
                 break; 
                 }
             }
@@ -492,6 +491,7 @@ int fusioner_symbols(FILE *f1, Elf32_Ehdr *h1, Elf32_Shdr *sh1, char *shstrtab1,
 //-------------------------------------------------------------
 // Etape 8 : Fusion et correction des tables de réimplantations
 //-------------------------------------------------------------
+
 
 int reloc_update_and_write(RelocSection *dest, RelocSection *src, int idx_start,
                           SectionMap *secMap, SymbolMap symMap, Elf32_Sym *old_symtab, char **section_contenu) {
@@ -664,7 +664,7 @@ void ajouter_section_header_str_table(Elf32_Shdr *section_header_strtab,Elf32_Eh
 
 
 void ajouter_section_header_reloc_table(FILE *f1,Elf32_Ehdr *header_f1,Elf32_Shdr *section_header_f1,
-    FILE *f2,Elf32_Ehdr *header_f2,Elf32_Shdr *section_header_f2,char *shstrtab_f1,char* shstrtab_f2,
+    FILE *f2,Elf32_Ehdr *header_f2,Elf32_Shdr *section_header_f2,char *shstrtab_f1,int taille_str_s1,char* shstrtab_f2,
     Elf32_Ehdr *header,Elf32_Shdr *section_header_fusion,RelocSection *reloc_fusion,int nb_reloc_fusion,char* shstrtab){
     //On suppose que la symtab est toujours 2 section plus haut car strtab avant
     for(int i =0;i<nb_reloc_fusion;i++){
@@ -677,6 +677,7 @@ void ajouter_section_header_reloc_table(FILE *f1,Elf32_Ehdr *header_f1,Elf32_Shd
             if(indice_section==-1){
                 indice_section =trouver_numero_section(f2,name,header_f2,shstrtab_f2);
                 section_header_fusion[section_header_suivant]=section_header_f2[indice_section];
+                section_header_fusion[section_header_suivant].sh_name=reverse_4(taille_str_s1+reverse_4(section_header_fusion[section_header_suivant].sh_name));
             }
             else{
                 section_header_fusion[section_header_suivant]=section_header_f1[indice_section];

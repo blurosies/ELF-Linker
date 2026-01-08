@@ -13,16 +13,5 @@ int g31; int g32; int g33; int g34; int g35;
 int g36; int g37; int g38; int g39; int g40;
 int g41; int g42; int g43; int g44; int g45;
 int g46; int g47; int g48; int g49; int g50;
-int g51; int g52; int g53; int g54; int g55;
-int g56; int g57; int g58; int g59; int g60;
-int g61; int g62; int g63; int g64; int g65;
-int g66; int g67; int g68; int g69; int g70;
-int g71; int g72; int g73; int g74; int g75;
-int g76; int g77; int g78; int g79; int g80;
-int g81; int g82; int g83; int g84; int g85;
-int g86; int g87; int g88; int g89; int g90;
-int g91; int g92; int g93; int g94; int g95;
-int g96; int g97; int g98; int g99; int g100;
-
 
 void f1() {} void f2() {} void f3() {}

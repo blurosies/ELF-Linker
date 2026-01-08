@@ -156,7 +156,7 @@ int main(int argc, char * argv[]){
     Elf32_Shdr *section_header_strtab;
     recuperer_section_header(f1,&header_f1,&section_header_strtab,num_strtab,1);
     ajouter_section_header_str_table(section_header_strtab,&header_fusion,section_headers_fusion,size_strtab);
-    ajouter_section_header_reloc_table(f1,&header_f1,section_header_f1,f2,&header_f2,section_header_f2,shstrtab_s1,shstrtab_s2,&header_fusion,section_headers_fusion,reloc_fusion,nb_reloc_fusion,shstrtab_fusion);
+    ajouter_section_header_reloc_table(f1,&header_f1,section_header_f1,f2,&header_f2,section_header_f2,shstrtab_s1,taille_string_table_s1,shstrtab_s2,&header_fusion,section_headers_fusion,reloc_fusion,nb_reloc_fusion,shstrtab_fusion);
     ajouter_section_header_string_table(&header_f1,&header_fusion,section_header_f1,section_headers_fusion,taille_string_table_s1+taille_string_table_s2,shstrtab_fusion,sections_content);
     affiche_table_section(&header_fusion,section_headers_fusion,shstrtab_fusion);
     

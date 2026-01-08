@@ -8,7 +8,7 @@
 
 int trouver_numero_symbole(Elf32_Sym *sym , char *name_section , char *names , Elf32_Shdr *header_sym, int nb_sym){
 
-    int no_sym = 0 ; 
+    // int no_sym = 0 ; 
     for(int i=0 ; i<nb_sym ; i++){
         //printf("%d\n",reverse_4(sym[i].st_name)) ; 
         if(strcmp(names+reverse_4(sym[i].st_name),name_section)==0){
@@ -114,20 +114,6 @@ int comparer_symbole(Elf32_Sym sym1 , Elf32_Sym sym2){
     }
 }
 
-// int comparer_relocation(RelocSection *reloc1 , RelocSection *reloc2, int nb_relocation_section){
-
-//     if(reloc1.count != reloc2.count){
-//         printf("Erreur de nb d'entrées %d vs %d \n",reloc1.count,reloc2.count) ; 
-//     }
-
-//     if(reloc1.is_rela != reloc2.is_rela){
-//         printf("Erreur de rela %d vs %d \n",reloc1.is_rela,reloc2.is_rela) ; 
-//     }
-
-//     // Comparaison brute des relocations 
-
-// }
-
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 // Fonction principale pour selectionner le type de test que l'on veut effectuer et qui affiche les résulats de l'oracle 
@@ -160,9 +146,9 @@ int main(int argc , char *argv[]){
         printf("Options : \n") ; 
         printf("-h pour comparer les headers \n") ; 
         printf("-S pour comparer la table des sections \n") ; 
-        printf("-s pour comparer le contenu des sections \n");
+        printf("-s pour comparer la table des symboles\n");
         printf("-r pour comparer les tables des realocations \n") ;
-        printf("-y pour comparer les tables de symboles \n") ; 
+        printf("-a pour comparer chacunes des sections citées ci-desssus \n") ; 
         return 1;
     }
 
@@ -209,7 +195,7 @@ int main(int argc , char *argv[]){
     char *names2 ; 
     lire_contenu_section_numero(f2,&names2,&header2,index_shstrtab2) ; 
 
-    int taille = header2.e_shnum ; 
+    // int taille = header2.e_shnum ; 
 
 
     if(h_flag){
@@ -302,65 +288,9 @@ int main(int argc , char *argv[]){
     if(r_flag){
         // compare les tables de relocations 
         printf("Comparaison des tables des relocations \n") ; 
-
-    /////////////////////////// Reccupère les tables de relocations par sections /////////////////////
-        
-    int nb_relocation_section1 = 0 ; 
-    int nb_relocation_section2 = 0 ; 
-    RelocSection *reloc1 , *reloc2 ; 
-
-    
-    lire_reloc(f1,header1.e_shnum,section1,reloc1,&nb_relocation_section1) ; 
-    lire_reloc(f2,header2.e_shnum,section2,reloc2,&nb_relocation_section2) ; 
-
-    if(nb_relocation_section1 != nb_relocation_section2){
-        printf("Erreur de nb d'entrées %d vs %d \n",nb_relocation_section1,nb_relocation_section2) ; 
-    }
-
-    Elf32_Shdr *header_section1 , *header_section2 , *header_section11 , *header_section22 ; 
-
-    for(int i=0 ; i<nb_relocation_section1 ; i++){
-        // reccupère les sections initiale de la relocation 
-        recuperer_section_header(f1,&header1,&header_section1,reloc1[i].shdr_idx,1) ; 
-        recuperer_section_header(f2,&header2,&header_section2,reloc2[i].shdr_idx,1) ; 
-
-        // recupère les sections d'arrivé de la relocation 
-        recuperer_section_header(f1,&header1,&header_section11,reloc1[i].target_idx,1) ; 
-        recuperer_section_header(f2,&header2,&header_section22,reloc2[i].target_idx,1) ; 
-
-        // compare les sections initiale 
-        if(strcmp(names1+reverse_4(header_section1->sh_name),names2+reverse_4(header_section2->sh_name))!=0){
-            printf("Erreur de sections de depart %s vs %s \n",names1+reverse_4(header_section1->sh_name),names2+reverse_4(header_section2->sh_name)) ; 
-        }
-
-        if(strcmp(names1+reverse_4(header_section11->sh_name),names2+reverse_4(header_section22->sh_name))!=0){
-            printf("Erreur de sections d'arrivé %s vs %s \n",names1+reverse_4(header_section11->sh_name),names2+reverse_4(header_section22->sh_name)) ; 
-        }
-
-        // Declaration des types de relocations 
-
-        Elf32_Rel *rel1 , *rel2 ; 
-
-        rel1 = reloc1->entries ; rel2 = reloc2->entries ; 
-
-        for(int j=0 ; j<reloc1->count ; j++){
-            if(rel1[i].r_offset != rel2[i].r_offset){
-                printf("Erreur de offset %d vs %d \n",rel1[i].r_offset,rel2[i].r_offset) ; 
-            }
-            if(ELF32_R_TYPE(rel1[i].r_info)!=ELF32_R_TYPE(rel2[i].r_info)){
-                printf("Erreur de type \n") ; 
-            }
-
-            else{
-                printf("Relocation valide \n") ; 
-            }
-        }
-
-        // compare les sections d'arrivé 
-
-    }
         //comparer_relocation(); 
     }
+
 
     // AJOUT : Libération de la mémoire
     free(section1); free(section2);

@@ -41,7 +41,7 @@ void ajouter_section_header_str_table(Elf32_Shdr *section_header_symtab,Elf32_Eh
 void ajouter_section_header_str_table(Elf32_Shdr *section_header_strtab,Elf32_Ehdr *header,Elf32_Shdr *section_header_fusion,int size_str);
 
 void ajouter_section_header_reloc_table(FILE *f1,Elf32_Ehdr *header_f1,Elf32_Shdr *section_header_f1,
-    FILE *f2,Elf32_Ehdr *header_f2,Elf32_Shdr *section_header_f2,char *shstrtab_f1,char* shstrtab_f2,
+    FILE *f2,Elf32_Ehdr *header_f2,Elf32_Shdr *section_header_f2,char *shstrtab_f1,int taille_str_s1,char* shstrtab_f2,
     Elf32_Ehdr *header,Elf32_Shdr *section_header_fusion,RelocSection *reloc_fusion,int nb_reloc_fusion,char* shstrtab);
 
 void ajouter_section_header_string_table(Elf32_Ehdr *header_f1,Elf32_Ehdr *header,Elf32_Shdr *section_header_f1,Elf32_Shdr *section_header_fusion,int taille_shstrtab_fusion,char*shstrtab_fusion,char**section_contenue);

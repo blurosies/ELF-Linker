@@ -1,0 +1,3 @@
+../TESTS/bsstest1.o: ../TESTS/bsstest1.c \
+ /usr/arm-linux-gnueabi/include/stdc-predef.h
+/usr/arm-linux-gnueabi/include/stdc-predef.h:

@@ -1,0 +1,59 @@
+../TESTS/test1.2.o: ../TESTS/test1.2.c \
+ /usr/arm-linux-gnueabi/include/stdc-predef.h \
+ /usr/arm-linux-gnueabi/include/stdio.h \
+ /usr/arm-linux-gnueabi/include/bits/libc-header-start.h \
+ /usr/arm-linux-gnueabi/include/features.h \
+ /usr/arm-linux-gnueabi/include/features-time64.h \
+ /usr/arm-linux-gnueabi/include/bits/wordsize.h \
+ /usr/arm-linux-gnueabi/include/bits/timesize.h \
+ /usr/arm-linux-gnueabi/include/sys/cdefs.h \
+ /usr/arm-linux-gnueabi/include/bits/long-double.h \
+ /usr/arm-linux-gnueabi/include/gnu/stubs.h \
+ /usr/arm-linux-gnueabi/include/gnu/stubs-soft.h \
+ /usr/lib/gcc-cross/arm-linux-gnueabi/13/include/stddef.h \
+ /usr/lib/gcc-cross/arm-linux-gnueabi/13/include/stdarg.h \
+ /usr/arm-linux-gnueabi/include/bits/types.h \
+ /usr/arm-linux-gnueabi/include/bits/typesizes.h \
+ /usr/arm-linux-gnueabi/include/bits/time64.h \
+ /usr/arm-linux-gnueabi/include/bits/types/__fpos_t.h \
+ /usr/arm-linux-gnueabi/include/bits/types/__mbstate_t.h \
+ /usr/arm-linux-gnueabi/include/bits/types/__fpos64_t.h \
+ /usr/arm-linux-gnueabi/include/bits/types/__FILE.h \
+ /usr/arm-linux-gnueabi/include/bits/types/FILE.h \
+ /usr/arm-linux-gnueabi/include/bits/types/struct_FILE.h \
+ /usr/arm-linux-gnueabi/include/bits/types/cookie_io_functions_t.h \
+ /usr/arm-linux-gnueabi/include/bits/stdio_lim.h \
+ /usr/arm-linux-gnueabi/include/bits/floatn.h \
+ /usr/arm-linux-gnueabi/include/bits/floatn-common.h \
+ /usr/arm-linux-gnueabi/include/bits/stdio2-decl.h \
+ /usr/arm-linux-gnueabi/include/bits/stdio.h \
+ /usr/arm-linux-gnueabi/include/bits/stdio2.h
+/usr/arm-linux-gnueabi/include/stdc-predef.h:
+/usr/arm-linux-gnueabi/include/stdio.h:
+/usr/arm-linux-gnueabi/include/bits/libc-header-start.h:
+/usr/arm-linux-gnueabi/include/features.h:
+/usr/arm-linux-gnueabi/include/features-time64.h:
+/usr/arm-linux-gnueabi/include/bits/wordsize.h:
+/usr/arm-linux-gnueabi/include/bits/timesize.h:
+/usr/arm-linux-gnueabi/include/sys/cdefs.h:
+/usr/arm-linux-gnueabi/include/bits/long-double.h:
+/usr/arm-linux-gnueabi/include/gnu/stubs.h:
+/usr/arm-linux-gnueabi/include/gnu/stubs-soft.h:
+/usr/lib/gcc-cross/arm-linux-gnueabi/13/include/stddef.h:
+/usr/lib/gcc-cross/arm-linux-gnueabi/13/include/stdarg.h:
+/usr/arm-linux-gnueabi/include/bits/types.h:
+/usr/arm-linux-gnueabi/include/bits/typesizes.h:
+/usr/arm-linux-gnueabi/include/bits/time64.h:
+/usr/arm-linux-gnueabi/include/bits/types/__fpos_t.h:
+/usr/arm-linux-gnueabi/include/bits/types/__mbstate_t.h:
+/usr/arm-linux-gnueabi/include/bits/types/__fpos64_t.h:
+/usr/arm-linux-gnueabi/include/bits/types/__FILE.h:
+/usr/arm-linux-gnueabi/include/bits/types/FILE.h:
+/usr/arm-linux-gnueabi/include/bits/types/struct_FILE.h:
+/usr/arm-linux-gnueabi/include/bits/types/cookie_io_functions_t.h:
+/usr/arm-linux-gnueabi/include/bits/stdio_lim.h:
+/usr/arm-linux-gnueabi/include/bits/floatn.h:
+/usr/arm-linux-gnueabi/include/bits/floatn-common.h:
+/usr/arm-linux-gnueabi/include/bits/stdio2-decl.h:
+/usr/arm-linux-gnueabi/include/bits/stdio.h:
+/usr/arm-linux-gnueabi/include/bits/stdio2.h:
