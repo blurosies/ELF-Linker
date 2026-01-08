@@ -123,7 +123,7 @@ int fusioner_section(Elf32_Ehdr *header_fusion,Elf32_Shdr *sections1, int taille
 
                         lire_contenu_section_header(f1, &p1, &sections1[i]);
                         lire_contenu_section_header(f2, &p2, &sections2[j]);
-
+                        
                         (*section_content)[nb_sections_header] = malloc(size1 + size2);
                         memcpy((*section_content)[nb_sections_header], p1, size1);
                         memcpy((*section_content)[nb_sections_header] + size1, p2, size2);
@@ -273,7 +273,6 @@ void charger_donnees_symboles(FILE *f, Elf32_Ehdr *hdr, Elf32_Shdr *shdr, char *
     }
 }
 //---------------------------------------
-
 int fusioner_symbols(FILE *f1, Elf32_Ehdr *h1, Elf32_Shdr *sh1, char *shstrtab1, FILE *f2, Elf32_Ehdr *h2, Elf32_Shdr *sh2, char *shstrtab2, SectionMap *map_f1, SectionMap *map_f2, 
     Elf32_Sym **sym_out, char **str_out, int *info_global, int *taille_strtab_out, Elf32_Sym *sym1, Elf32_Sym *sym2, char *str1, char *str2, int nb_sym1, int nb_sym2, SymbolMap symMap1, SymbolMap symMap2){
 
@@ -353,9 +352,9 @@ int fusioner_symbols(FILE *f1, Elf32_Ehdr *h1, Elf32_Shdr *sh1, char *shstrtab1,
         if (ELF32_ST_TYPE(sym2[i].st_info) == STT_SECTION) {
             int new_idx_f2 = map_f2[shndx].new_indice;
             int deja_present_dans_f1 = 0;
-
+            int k =0;
             //on parcourt la map du fichier 1 pour voir si une section de f1 pointe déjà vers cet index final
-            for (int k = 0; k < h1->e_shnum; k++) {
+            for (k = 0; k < h1->e_shnum; k++) {
                  //si une section de F1 (non supprimee) a le meme index que notre section de f2:
                 if (map_f1[k].new_indice == new_idx_f2 && map_f1[k].new_indice != -1) {
                     deja_present_dans_f1 = 1;
@@ -365,8 +364,10 @@ int fusioner_symbols(FILE *f1, Elf32_Ehdr *h1, Elf32_Shdr *sh1, char *shstrtab1,
             }
 
             if (deja_present_dans_f1) {
-                continue; 
+                symMap2[i] = map_f1[k].new_indice;
+                continue;
             }
+
         }
 
         char *nom_actuel = str2 + reverse_4(sym2[i].st_name); //1
@@ -455,14 +456,11 @@ int fusioner_symbols(FILE *f1, Elf32_Ehdr *h1, Elf32_Shdr *sh1, char *shstrtab1,
                     //on remplace le UND de f1 avec la def de f2
                     int existing_name_off = reverse_4((*sym_out)[k].st_name);
                     corriger_symbole(&(*sym_out)[k], &sym2[i], map_f2, existing_name_off); //on reutilise l'offset du nom existant
-                    symbole_traite = 1; 
                 }
                 //cas ou l'ancien DEF et nou UND
-                else {
-                    symMap2[i] = k;
-                    //on garde celui de f1 en ignorant celui de f2
-                    symbole_traite = 1; 
-                }
+                symMap2[i] = k;
+                //on garde celui de f1 en ignorant celui de f2
+                symbole_traite = 1; 
                 break; 
                 }
             }
@@ -486,8 +484,6 @@ int fusioner_symbols(FILE *f1, Elf32_Ehdr *h1, Elf32_Shdr *sh1, char *shstrtab1,
 
     return index_out;
 }
-
-
 
 //-------------------------------------------------------------
 // Etape 8 : Fusion et correction des tables de réimplantations

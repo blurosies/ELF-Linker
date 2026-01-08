@@ -74,7 +74,8 @@ int main(int argc, char * argv[]){
     SectionMap *secMapF2 = malloc(sizeof(SectionMap)*header_f2.e_shnum);
     for(int i=0;i<header_f2.e_shnum;i++){ secMapF2[i].new_indice=-1; secMapF2[i].offset_supp=0;}
     char ** sections_content = malloc(sizeof(char *)*(header_f1.e_shnum+header_f2.e_shnum));
-
+    for (int i = 0; i < (header_f1.e_shnum + header_f2.e_shnum); i++)
+        sections_content[i] = NULL;
 
     fusioner_section(&header_fusion,section_header_clean_f1,taille_s1,section_header_clean_f2,taille_s2,
                      section_headers_fusion,taille_string_table_s1,shstrtab_fusion, secMapF1, secMapF2, &sections_content, f1, f2);
@@ -130,6 +131,14 @@ int main(int argc, char * argv[]){
         printf("%d ",symMap2[i]);
     }
     printf("\n\n");
+    for(int i=0; i<nb_sym1; i++){
+        printf("%d ",symMap1[i]);
+    }
+    printf("\n\n");
+    for(int i=0; i<nb_sym2; i++){
+        printf("%d ",symMap2[i]);
+    }
+    printf("\n\n");
 
     RelocSection reloc_f1[header_f1.e_shnum], reloc_f2[header_f2.e_shnum];
     int nb_reloc_f1, nb_reloc_f2, nb_reloc_fusion;
@@ -144,7 +153,11 @@ int main(int argc, char * argv[]){
         return erreur;
     }
     afficher_toutes_relocations(reloc_fusion, nb_reloc_fusion, symbols_fusion, nb_sym_total, strtab_symbols_fusion, shstrtab_fusion, section_headers_fusion, &header_fusion);
-    
+    // printf("\nSections_content : \n");
+    // for(int i=0; i<header_f1.e_shnum+header_f2.e_shnum; i++){
+    //     afficherSection(sections_content[i],&(section_headers_fusion[i]),NULL);
+    // }
+
     //-------------------------------------------------------------
     // Etape 9 : Production d’un fichier résultat au format ELF
     //-------------------------------------------------------------

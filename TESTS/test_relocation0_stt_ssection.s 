@@ -1,0 +1,7 @@
+.data
+x: .word 0
+
+.text
+.global f
+f:
+    ldr r0, =.data

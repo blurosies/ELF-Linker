@@ -1,0 +1,6 @@
+.text
+.global f
+f:
+    bl foo          @ R_ARM_CALL
+    b  bar          @ R_ARM_JUMP24
+    bx lr           @ R_ARM_V4BX
