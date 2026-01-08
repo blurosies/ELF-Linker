@@ -22,7 +22,7 @@ int main(int argc, char *argv[]) {
     char *section_name = NULL;
     int section_num = -1;
     
-    // flagslire_contenu_section_header(FILE*f,char **contenu_section,const Elf32_Shdr *section_header)
+    // flags
     int do_header = 0, do_sections = 0, do_symbols = 0, do_reloc = 0;
     int do_content_name = 0, do_content_num = 0;
 
