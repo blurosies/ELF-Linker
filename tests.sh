@@ -105,7 +105,7 @@ while true; do
     echo "             ||             MENU PRINCIPAL             ||"          
     echo "             ||========================================||"
     echo "             ||  1. Tests fournis                      ||"                     
-    echo "             ||  2. Tests Crées                        ||"
+    echo "             ||  2. Tests Etape 6/7                    ||"
     echo "             ||  3. Tests Relocation                   ||"
     echo "             ||  q. Quitter le script                  ||"
     echo "              =========================================="
@@ -136,6 +136,9 @@ while true; do
             echo "         3- Structure de Calculatrice."
             echo "         4- Test de Detection de doublon."
             echo "         5- Test avec .bss non vide."
+            echo "         6- Test de symbole défini dans un des deux fichiers."
+            echo "         7- Test de symbole non défini."
+            echo "         8- Test de symbole présent dans un des deux fichier."
             echo "         r. Retour"
             read -p " > " choix_perso
             
@@ -145,6 +148,9 @@ while true; do
                 3) run_fusion "$ex_personalise/calctest1.o" "$ex_personalise/calctest2.o" ;;
                 4) run_fusion "$ex_personalise/test_doublon.o" "$ex_personalise/test_doublon.o" ;;
                 5) run_fusion "$ex_personalise/bsstest1.o" "$ex_personalise/bsstest2.o" ;;
+                6) run_fusion "$ex_personalise/test_syma1.o" "$ex_personalise/test_syma2.o" ;;
+                7) run_fusion "$ex_personalise/test_symb1.o" "$ex_personalise/test_symb2.o" ;;
+                8) run_fusion "$ex_personalise/test_symc1.o" "$ex_personalise/test_symc2.o" ;;
                 r|R) ;;
                 *) echo "Choix invalide"; sleep 1 ;;
             esac

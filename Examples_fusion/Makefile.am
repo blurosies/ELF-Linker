@@ -17,7 +17,7 @@ AM_LDFLAGS+=-Wl,-EB
 
 if HAVE_ARM_COMPILER
 
-noinst_PROGRAMS=fusion_result exemple_fused.o test_fused.o vide_test.o bss_test.o calc_test.o doublon_test.o reloc_multi.o reloc_order.o reloc_secfusion.o reloc_secnofusion.o reloc_sectypes.o
+noinst_PROGRAMS=fusion_result exemple_fused.o test_fused.o vide_test.o bss_test.o calc_test.o doublon_test.o reloc_multi.o reloc_order.o reloc_secfusion.o reloc_secnofusion.o reloc_sectypes.o test_syma.o test_symb.o test_symc.o
 
 # il faudra linker avec fusion_result.o
 fusion_result_LDADD=fusion_result.o
@@ -59,6 +59,15 @@ reloc_secnofusion.o: ../TESTS/test_relocation_sec_nofusion_a.o ../TESTS/test_rel
 	$(AM_V_CCLD)$(LINK) -nostdlib -Wl,-r $^
 
 reloc_sectypes.o: ../TESTS/test_relocation_sec_types_a.o ../TESTS/test_relocation_sec_types_b.o
+	$(AM_V_CCLD)$(LINK) -nostdlib -Wl,-r $^
+
+test_syma.o: ../TESTS/test_syma1.o ../TESTS/test_syma2.o
+	$(AM_V_CCLD)$(LINK) -nostdlib -Wl,-r $^
+
+test_symb.o: ../TESTS/test_symb1.o ../TESTS/test_symb2.o
+	$(AM_V_CCLD)$(LINK) -nostdlib -Wl,-r $^
+
+test_symc.o: ../TESTS/test_symc1.o ../TESTS/test_symc2.o
 	$(AM_V_CCLD)$(LINK) -nostdlib -Wl,-r $^
 
 # Second exemple qui ne fait que la fusion partielle

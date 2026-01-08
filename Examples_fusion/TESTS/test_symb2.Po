@@ -1,0 +1,3 @@
+../TESTS/test_symb2.o: ../TESTS/test_symb2.c \
+ /usr/arm-linux-gnueabi/include/stdc-predef.h
+/usr/arm-linux-gnueabi/include/stdc-predef.h:

@@ -1,0 +1,1 @@
+int uniquement_dans_A = 42; 
